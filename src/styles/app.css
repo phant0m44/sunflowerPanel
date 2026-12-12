@@ -622,6 +622,83 @@ input:focus-visible {
   font-weight: 600;
 }
 
+.compact-group .connected-btn {
+  padding: 0 6px;
+  min-height: 40px;
+}
+
+.sub-note {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.compare-toggle-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.compare-toggle-box .btn-tonal {
+  width: 100%;
+  min-height: 44px;
+}
+
+.compare-summary-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.compare-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 6px;
+}
+
+.compare-col + .compare-col {
+  padding-left: 10px;
+  padding-right: 0;
+  border-left: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.compare-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+}
+
+.compare-meta {
+  font-family: var(--md-sys-typescale-mono);
+  font-size: 0.72rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.compare-mot-ok {
+  color: var(--md-sys-color-secondary);
+}
+
+.compare-mot-warn {
+  color: var(--md-sys-color-error);
+}
+
+.compare-net {
+  font-family: var(--md-sys-typescale-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  margin-top: 2px;
+}
+
 /* Responsive Adaptive Bottom Sheet on Narrow Viewports */
 @media (max-width: 920px) {
   .app-shell {

@@ -368,14 +368,16 @@ export function createElectronicsStand({
   let lastOledUpdate = -1;
 
   function drawOLED({
-    modeLabel = '2-AXIS',
+    modeLabel = 'SEAS-4',
     timeStr = '12:00',
+    statusTag = 'SLEEP',
     azimuthDeg = 0,
     tiltDeg = 0,
-    powerW = 0,
+    grossPowerW = 0,
+    motorPowerW = 0,
+    netPowerW = 0,
     irradiance = 0,
     cellTemp = 20,
-    etaPct = 20,
     batterySoc = 78,
     batteryVoltage = 13.1,
     batteryCurrentA = 0
@@ -387,10 +389,13 @@ export function createElectronicsStand({
     oledCtx.fillStyle = '#0d1a24';
     oledCtx.fillRect(0, 0, 256, 24);
     oledCtx.fillStyle = '#fde047';
-    oledCtx.font = 'bold 14px monospace';
-    oledCtx.fillText(modeLabel, 8, 17);
-    oledCtx.fillText(timeStr, 96, 17);
-    oledCtx.fillText(`${Math.round(batterySoc)}%`, 208, 17);
+    oledCtx.font = 'bold 13px monospace';
+    oledCtx.fillText(modeLabel, 6, 17);
+    oledCtx.fillText(timeStr, 78, 17);
+    oledCtx.fillStyle = statusTag === 'SLEEP' ? '#34d399' : '#fb923c';
+    oledCtx.fillText(statusTag, 134, 17);
+    oledCtx.fillStyle = '#fde047';
+    oledCtx.fillText(`${Math.round(batterySoc)}%`, 212, 17);
 
     // Divider
     oledCtx.fillStyle = '#0ea5e9';
@@ -398,24 +403,27 @@ export function createElectronicsStand({
 
     // Main cyan/mint telemetry zone
     oledCtx.fillStyle = '#38f8e2';
-    oledCtx.font = 'bold 15px monospace';
+    oledCtx.font = 'bold 14px monospace';
     const azSign = azimuthDeg >= 0 ? '+' : '';
     oledCtx.fillText(`AZ:${azSign}${azimuthDeg.toFixed(1)}°`, 8, 46);
-    oledCtx.fillText(`TILT:${tiltDeg.toFixed(1)}°`, 132, 46);
+    oledCtx.fillText(`TILT:${tiltDeg.toFixed(1)}°`, 130, 46);
 
     oledCtx.fillStyle = '#7dd3fc';
-    oledCtx.fillText(`P:${Math.round(powerW)}W`, 8, 70);
-    oledCtx.fillText(`It:${Math.round(irradiance)}W/m2`, 112, 70);
+    oledCtx.fillText(`GEN:${Math.round(grossPowerW)}W`, 8, 70);
+    oledCtx.fillStyle = motorPowerW >= 0.5 ? '#fda4af' : '#34d399';
+    const motStr = motorPowerW < 0.1 ? '0' : Math.round(motorPowerW);
+    oledCtx.fillText(`MOT:-${motStr}W`, 130, 70);
+
+    oledCtx.fillStyle = '#34d399';
+    oledCtx.fillText(`NET:${Math.round(netPowerW)}W`, 8, 94);
+    oledCtx.fillStyle = '#a5f3fc';
+    oledCtx.fillText(`It:${Math.round(irradiance)}`, 130, 94);
 
     const curSign = batteryCurrentA >= 0 ? '+' : '';
-    oledCtx.fillStyle = '#34d399';
-    oledCtx.fillText(`BAT:${batteryVoltage.toFixed(1)}V`, 8, 94);
-    oledCtx.fillText(`${curSign}${batteryCurrentA.toFixed(1)}A`, 132, 94);
-
     oledCtx.fillStyle = '#a5f3fc';
-    oledCtx.font = '14px monospace';
-    oledCtx.fillText(`Tc:${cellTemp.toFixed(1)}C`, 8, 117);
-    oledCtx.fillText(`ETA:${etaPct.toFixed(1)}%`, 132, 117);
+    oledCtx.font = '13px monospace';
+    oledCtx.fillText(`BAT:${batteryVoltage.toFixed(1)}V ${curSign}${batteryCurrentA.toFixed(1)}A`, 8, 117);
+    oledCtx.fillText(`Tc:${cellTemp.toFixed(0)}C`, 184, 117);
 
     oledTex.needsUpdate = true;
   }

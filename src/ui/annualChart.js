@@ -19,14 +19,16 @@ export function createAnnualChart(canvas) {
       grid: style.getPropertyValue('--md-sys-color-outline-variant').trim() || '#ccc',
       primary: style.getPropertyValue('--md-sys-color-primary').trim() || '#d97706',
       secondary: style.getPropertyValue('--md-sys-color-secondary').trim() || '#65a30d',
-      tertiary: style.getPropertyValue('--md-sys-color-tertiary').trim() || '#0284c7'
+      tertiary: style.getPropertyValue('--md-sys-color-tertiary').trim() || '#0284c7',
+      error: style.getPropertyValue('--md-sys-color-error').trim() || '#dc2626'
     };
   }
 
   function render(annualData, activeMode, seasonalN) {
     const colors = getThemeColors();
     const labels = annualData.map((d) => d.label);
-    const values = annualData.map((d) => Number(d.kwh.toFixed(0)));
+    const netValues = annualData.map((d) => Number(d.kwh.toFixed(1)));
+    const motorValues = annualData.map((d) => Number(d.motorKwh.toFixed(1)));
 
     const bgColors = annualData.map((d) => {
       if (d.id === 'two_axis' && activeMode === 'two_axis') return colors.primary;
@@ -42,11 +44,20 @@ export function createAnnualChart(canvas) {
           labels,
           datasets: [
             {
-              label: 'Річна виробітка (кВт·год)',
-              data: values,
+              label: 'Чиста виробітка',
+              data: netValues,
               backgroundColor: bgColors,
-              borderRadius: 8,
-              borderSkipped: false
+              borderRadius: 6,
+              borderSkipped: false,
+              stack: 'yield'
+            },
+            {
+              label: 'Витрати приводу',
+              data: motorValues,
+              backgroundColor: colors.error,
+              borderRadius: 4,
+              borderSkipped: false,
+              stack: 'yield'
             }
           ]
         },
@@ -60,14 +71,18 @@ export function createAnnualChart(canvas) {
               callbacks: {
                 label(ctx) {
                   const item = annualData[ctx.dataIndex];
+                  if (ctx.datasetIndex === 1) {
+                    return `Витрати мотора: -${item.motorKwh.toFixed(1)} кВт·год/рік`;
+                  }
                   const gainStr = item.gainPct > 0.05 ? ` (+${item.gainPct.toFixed(1)}%)` : '';
-                  return `${Math.round(item.kwh)} кВт·год/рік${gainStr}`;
+                  return `Чисто: ${Math.round(item.kwh)} кВт·год/рік${gainStr} (Ген: ${Math.round(item.grossKwh)})`;
                 }
               }
             }
           },
           scales: {
             x: {
+              stacked: true,
               grid: { display: false },
               ticks: {
                 color: colors.text,
@@ -75,6 +90,7 @@ export function createAnnualChart(canvas) {
               }
             },
             y: {
+              stacked: true,
               beginAtZero: true,
               grid: { color: colors.grid },
               ticks: {
@@ -86,7 +102,7 @@ export function createAnnualChart(canvas) {
               },
               title: {
                 display: true,
-                text: 'кВт·год / рік',
+                text: 'кВт·год / рік (чиста + мотор)',
                 color: colors.text,
                 font: { size: 10, weight: '600' }
               }
@@ -98,8 +114,10 @@ export function createAnnualChart(canvas) {
     }
 
     chart.data.labels = labels;
-    chart.data.datasets[0].data = values;
+    chart.data.datasets[0].data = netValues;
     chart.data.datasets[0].backgroundColor = bgColors;
+    chart.data.datasets[1].data = motorValues;
+    chart.data.datasets[1].backgroundColor = colors.error;
     chart.options.scales.x.ticks.color = colors.text;
     chart.options.scales.y.ticks.color = colors.text;
     chart.options.scales.y.title.color = colors.text;

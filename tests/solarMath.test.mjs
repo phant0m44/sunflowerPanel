@@ -6,6 +6,9 @@ import {
   incidenceCosine,
   computeIrradiance,
   computeInstantaneous,
+  computeTargetAngles,
+  computeAnnualMotorKwh,
+  computeDailyMetrics,
   computeAnnualComparison
 } from '../src/physics/solarMath.js';
 
@@ -117,4 +120,75 @@ test('Annual comparison yield increases monotonically with adjustment frequency 
     );
   }
   assert.ok(res[6].kwh > res[0].kwh * 1.15);
+  for (const item of res) {
+    assert.equal(item.kwh, Math.max(0, item.grossKwh - item.motorKwh));
+  }
+});
+
+test('Seasonal mode stays stationary at gamma=0 all day and uses negligible motor energy', () => {
+  const times = [8, 12, 16];
+  const angles = times.map((t) =>
+    computeTargetAngles({
+      mode: 'seasonal',
+      seasonalN: 4,
+      latDeg: 50.45,
+      N: 172,
+      solarPos: solarPosition(50.45, 172, t),
+      manualTiltDeg: 35,
+      manualAzimuthDeg: 25,
+      cloudiness: 0.1,
+      albedo: 0.2
+    })
+  );
+
+  for (const a of angles) {
+    assert.equal(a.gamma, 0);
+    assert.equal(a.beta, angles[0].beta);
+  }
+
+  const seasMotorKwh = computeAnnualMotorKwh({ mode: 'seasonal', seasonalN: 4, motorPowerW: 18 });
+  const twoAxisMotorKwh = computeAnnualMotorKwh({ mode: 'two_axis', motorPowerW: 18 });
+  assert.ok(seasMotorKwh < 0.5, `Seasonal motor draw too high: ${seasMotorKwh}`);
+  assert.ok(twoAxisMotorKwh > 75, `2-axis motor draw too low: ${twoAxisMotorKwh}`);
+});
+
+test('computeDailyMetrics returns finite non-NaN numbers with dayOfYear or N', () => {
+  const fromDayOfYear = computeDailyMetrics({
+    latDeg: 50.45,
+    dayOfYear: 172,
+    mode: 'seasonal',
+    seasonalN: 4,
+    protection: 'none',
+    manualTiltDeg: 35,
+    manualAzimuthDeg: 0,
+    cloudiness: 0.1,
+    ambientTemp: 28,
+    albedo: 0.2,
+    etaSTC: 0.21,
+    area: 10,
+    motorPowerW: 18
+  });
+  const fromN = computeDailyMetrics({
+    latDeg: 50.45,
+    N: 355,
+    mode: 'two_axis',
+    seasonalN: 4,
+    protection: 'none',
+    manualTiltDeg: 35,
+    manualAzimuthDeg: 0,
+    cloudiness: 0.1,
+    ambientTemp: -5,
+    albedo: 0.65,
+    etaSTC: 0.21,
+    area: 10,
+    motorPowerW: 18
+  });
+
+  for (const res of [fromDayOfYear, fromN]) {
+    for (const key of ['dailyKwh', 'dailyGrossKwh', 'dailyMotorWh', 'fixedDailyKwh', 'gainPct']) {
+      assert.ok(Number.isFinite(res[key]), `Expected finite ${key}, got ${res[key]}`);
+    }
+    assert.ok(res.dailyKwh > 0);
+    assert.ok(res.fixedDailyKwh > 0);
+  }
 });

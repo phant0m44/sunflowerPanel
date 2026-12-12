@@ -202,10 +202,17 @@ export function computeIrradiance({ N, cosThetaZ, cosTheta, panelTiltDeg, cloudi
   return { I0, Idir, Idif, Ib, Id, I, Rb, It };
 }
 
+const tiltOptCache = new Map();
+
 /**
  * Optimizes fixed tilt angle beta in [0..90] deg over a day range [dayStart..dayEnd].
  */
 export function optimizeTiltForDayRange(dayStart, dayEnd, latDeg, cloudiness, albedo) {
+  const key = `${dayStart}|${dayEnd}|${latDeg.toFixed(2)}|${cloudiness.toFixed(2)}|${albedo.toFixed(2)}`;
+  if (tiltOptCache.has(key)) {
+    return tiltOptCache.get(key);
+  }
+
   const span = dayEnd - dayStart + 1;
   const stepDays = span > 60 ? 5 : span > 20 ? 2 : 1;
   const sampleDays = [];
@@ -272,10 +279,12 @@ export function optimizeTiltForDayRange(dayStart, dayEnd, latDeg, cloudiness, al
   }
 
   const scale = span / sampleDays.length;
-  return {
+  const result = {
     betaOpt: bestBeta,
     energyKwhPerM2: (bestEnergy * scale) / 1000
   };
+  tiltOptCache.set(key, result);
+  return result;
 }
 
 export function getSeasonRangeForDay(N, nSlices) {
@@ -284,6 +293,30 @@ export function getSeasonRangeForDay(N, nSlices) {
   const dayStart = Math.floor(idx * sliceLen) + 1;
   const dayEnd = idx === nSlices - 1 ? 365 : Math.floor((idx + 1) * sliceLen);
   return { idx, dayStart, dayEnd };
+}
+
+export function computeAnnualMotorKwh({ mode, seasonalN = 4, motorPowerW = 18 }) {
+  if (mode === 'fixed' || (mode === 'seasonal' && seasonalN <= 1)) {
+    return 0;
+  }
+  if (mode === 'seasonal') {
+    const actuationKwh = (seasonalN * motorPowerW * (45 / 3600)) / 1000;
+    const sleepKwh = (0.02 * 8760) / 1000;
+    return actuationKwh + sleepKwh;
+  }
+  // Continuous 2-axis tracking: daytime motor/holding + overnight controller standby
+  return (motorPowerW * 4380 + 0.5 * 4380) / 1000;
+}
+
+export function computeDailyMotorWh({ mode, seasonalN = 4, motorPowerW = 18, latDeg, N }) {
+  if (mode === 'fixed' || (mode === 'seasonal' && seasonalN <= 1)) {
+    return 0;
+  }
+  if (mode === 'seasonal') {
+    return (computeAnnualMotorKwh({ mode, seasonalN, motorPowerW }) * 1000) / 365;
+  }
+  const { daylightHours } = sunriseSunsetHours(latDeg, N);
+  return motorPowerW * daylightHours + 0.5 * (24 - daylightHours);
 }
 
 /**
@@ -303,7 +336,10 @@ export function computeTargetAngles({
   albedo
 }) {
   if (protection === 'storm') {
-    return { beta: 0, gamma: manualAzimuthDeg };
+    return {
+      beta: 0,
+      gamma: mode === 'seasonal' ? 0 : manualAzimuthDeg
+    };
   }
   if (protection === 'snow') {
     return { beta: 80, gamma: 0 };
@@ -407,6 +443,7 @@ export function computeInstantaneous({
 export function computeDailyMetrics({
   latDeg,
   N,
+  dayOfYear,
   mode,
   oneAxisType,
   seasonalN,
@@ -417,11 +454,13 @@ export function computeDailyMetrics({
   ambientTemp,
   albedo,
   etaSTC,
-  area
+  area,
+  motorPowerW = 18
 }) {
+  const dayN = Number.isFinite(N) ? N : dayOfYear;
   let seasonalBeta = manualTiltDeg;
   if (mode === 'seasonal') {
-    const { dayStart, dayEnd } = getSeasonRangeForDay(N, seasonalN);
+    const { dayStart, dayEnd } = getSeasonRangeForDay(dayN, seasonalN);
     seasonalBeta = clamp(
       optimizeTiltForDayRange(dayStart, dayEnd, latDeg, cloudiness, albedo).betaOpt,
       0,
@@ -429,23 +468,24 @@ export function computeDailyMetrics({
     );
   }
 
-  // Baseline fixed panel: south-facing at manualTiltDeg (or 35 deg if in tracker mode)
-  const baselineTilt = mode === 'fixed' ? clamp(manualTiltDeg, 0, MAX_TILT_DEG) : 35;
+  const baselineTilt = mode === 'fixed'
+    ? clamp(manualTiltDeg, 0, MAX_TILT_DEG)
+    : clamp(optimizeTiltForDayRange(1, 365, latDeg, cloudiness, albedo).betaOpt, 0, MAX_TILT_DEG);
 
-  let activeKwh = 0;
+  let activeGrossKwh = 0;
   let activeKwhPerM2 = 0;
   let fixedKwh = 0;
 
   for (let h = 0; h < 24; h += 1) {
     const t = h + 0.5;
-    const pos = solarPosition(latDeg, N, t);
-    if (pos.cosThetaZ <= 0.05) continue;
+    const pos = solarPosition(latDeg, dayN, t);
+    if (!Number.isFinite(pos.cosThetaZ) || pos.cosThetaZ <= 0.05) continue;
 
     let beta = baselineTilt;
     let gamma = 0;
     if (protection === 'storm') {
       beta = 0;
-      gamma = manualAzimuthDeg;
+      gamma = mode === 'seasonal' ? 0 : manualAzimuthDeg;
     } else if (protection === 'snow') {
       beta = 80;
       gamma = 0;
@@ -470,7 +510,7 @@ export function computeDailyMetrics({
 
     const activeInst = computeInstantaneous({
       latDeg,
-      N,
+      N: dayN,
       t,
       mode,
       panelTiltDeg: beta,
@@ -482,12 +522,12 @@ export function computeDailyMetrics({
       area,
       motorPowerW: 0
     });
-    activeKwh += activeInst.grossPowerW / 1000;
+    activeGrossKwh += activeInst.grossPowerW / 1000;
     activeKwhPerM2 += activeInst.It / 1000;
 
     const fixedInst = computeInstantaneous({
       latDeg,
-      N,
+      N: dayN,
       t,
       mode: 'fixed',
       panelTiltDeg: baselineTilt,
@@ -502,10 +542,17 @@ export function computeDailyMetrics({
     fixedKwh += fixedInst.grossPowerW / 1000;
   }
 
-  const gainPct = fixedKwh > 1e-6 ? ((activeKwh - fixedKwh) / fixedKwh) * 100 : 0;
+  const dailyMotorWh = computeDailyMotorWh({ mode, seasonalN, motorPowerW, latDeg, N: dayN });
+  const dailyMotorKwh = dailyMotorWh / 1000;
+  const dailyNetKwh = Math.max(0, activeGrossKwh - dailyMotorKwh);
+  const gainPct = fixedKwh > 1e-6 ? ((dailyNetKwh - fixedKwh) / fixedKwh) * 100 : 0;
+
   return {
     dailyKwhPerM2: activeKwhPerM2,
-    dailyKwh: activeKwh,
+    dailyGrossKwh: activeGrossKwh,
+    dailyMotorWh,
+    dailyMotorKwh,
+    dailyKwh: dailyNetKwh,
     fixedDailyKwh: fixedKwh,
     gainPct
   };
@@ -514,11 +561,19 @@ export function computeDailyMetrics({
 const annualCache = new Map();
 
 /**
- * Computes annual yield (kWh) for seasonal adjustment frequencies n in {1,2,4,12,26,52}
- * and full 2-axis tracking.
+ * Computes net annual yield (generation minus motor draw) for seasonal intervals
+ * n in {1,2,4,12,26,52} and continuous 2-axis tracking.
  */
-export function computeAnnualComparison({ latDeg, cloudiness, albedo, area, etaSTC, ambientTemp }) {
-  const key = `${latDeg.toFixed(2)}|${cloudiness.toFixed(2)}|${albedo.toFixed(2)}|${area.toFixed(1)}|${etaSTC.toFixed(3)}|${ambientTemp.toFixed(0)}`;
+export function computeAnnualComparison({
+  latDeg,
+  cloudiness,
+  albedo,
+  area,
+  etaSTC,
+  ambientTemp,
+  motorPowerW = 18
+}) {
+  const key = `${latDeg.toFixed(2)}|${cloudiness.toFixed(2)}|${albedo.toFixed(2)}|${area.toFixed(1)}|${etaSTC.toFixed(3)}|${ambientTemp.toFixed(0)}|${motorPowerW.toFixed(0)}`;
   if (annualCache.has(key)) {
     return annualCache.get(key);
   }
@@ -527,7 +582,7 @@ export function computeAnnualComparison({ latDeg, cloudiness, albedo, area, etaS
   const results = [];
 
   for (const n of slicesList) {
-    let totalKwh = 0;
+    let grossKwh = 0;
     const sliceLen = 365 / n;
 
     for (let i = 0; i < n; i += 1) {
@@ -560,19 +615,23 @@ export function computeAnnualComparison({ latDeg, cloudiness, albedo, area, etaS
           sampleKwh += inst.grossPowerW / 1000;
         }
       }
-      totalKwh += (sampleKwh / Math.max(1, countDays)) * span;
+      grossKwh += (sampleKwh / Math.max(1, countDays)) * span;
     }
+
+    const motorKwh = computeAnnualMotorKwh({ mode: 'seasonal', seasonalN: n, motorPowerW });
+    const netKwh = Math.max(0, grossKwh - motorKwh);
 
     results.push({
       id: `n_${n}`,
       label: n === 1 ? '1×/рік' : `${n}×/рік`,
       n,
-      kwh: totalKwh,
+      grossKwh,
+      motorKwh,
+      kwh: netKwh,
       gainPct: 0
     });
   }
 
-  // Full 2-axis tracking over the year (sampled every 5 days, scaled to 365)
   let twoAxisSampleKwh = 0;
   let twoAxisDays = 0;
   for (let d = 1; d <= 365; d += 5) {
@@ -598,12 +657,17 @@ export function computeAnnualComparison({ latDeg, cloudiness, albedo, area, etaS
       twoAxisSampleKwh += inst.grossPowerW / 1000;
     }
   }
-  const twoAxisKwh = (twoAxisSampleKwh / twoAxisDays) * 365;
+  const twoAxisGrossKwh = (twoAxisSampleKwh / twoAxisDays) * 365;
+  const twoAxisMotorKwh = computeAnnualMotorKwh({ mode: 'two_axis', motorPowerW });
+  const twoAxisNetKwh = Math.max(0, twoAxisGrossKwh - twoAxisMotorKwh);
+
   results.push({
     id: 'two_axis',
-    label: '2-вісний',
+    label: '2-віс. стеж.',
     n: Infinity,
-    kwh: twoAxisKwh,
+    grossKwh: twoAxisGrossKwh,
+    motorKwh: twoAxisMotorKwh,
+    kwh: twoAxisNetKwh,
     gainPct: 0
   });
 

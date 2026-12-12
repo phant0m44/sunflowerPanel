@@ -29,7 +29,7 @@ const state = {
   etaSTC: 0.21,
   area: 10.0,
 
-  mode: 'two_axis',
+  mode: 'seasonal',
   oneAxisType: 'azimuth',
   seasonalN: 4,
   protection: 'none',
@@ -49,8 +49,7 @@ function modeCodeForOLED() {
   if (state.protection === 'snow') return 'SNOW';
   if (state.mode === 'fixed') return 'FIXED';
   if (state.mode === 'seasonal') return `SEAS-${state.seasonalN}`;
-  if (state.mode === 'one_axis') return '1-AXIS';
-  return '2-AXIS';
+  return '2AX-CMP';
 }
 
 const sceneCanvas = document.getElementById('scene-canvas');
@@ -76,10 +75,11 @@ const trackerScene = createTrackerScene({
 });
 
 function recomputeDailyAndAnnual(updateAnnual = true) {
-  dailyMetricsCache = computeDailyMetrics(state);
+  dailyMetricsCache = computeDailyMetrics({ ...state, N: state.dayOfYear });
   if (updateAnnual) {
     annualMetricsCache = computeAnnualComparison(state);
     annualChart.render(annualMetricsCache, state.mode, state.seasonalN);
+    ui?.updateComparisonSummary(annualMetricsCache);
   }
 }
 
@@ -124,6 +124,7 @@ ui = bindUIControls(state, {
     }
     if (scope === 'mech') {
       annualChart.render(annualMetricsCache, state.mode, state.seasonalN);
+      ui.updateComparisonSummary(annualMetricsCache);
     }
     recomputeAndApply();
   },
@@ -140,7 +141,7 @@ ui = bindUIControls(state, {
 recomputeDailyAndAnnual(true);
 recomputeAndApply();
 
-// Snap initial rig pose directly to summer noon
+// Snap initial rig pose directly to summer seasonal south-facing tilt
 const initPos = solarPosition(state.latDeg, state.dayOfYear, state.solarTime);
 const initTarget = computeTargetAngles({
   mode: state.mode,
@@ -174,7 +175,21 @@ function animate() {
   frame.grassField.update(frame.elapsed, windStrength, state.albedo);
 
   const solarPos = solarPosition(state.latDeg, state.dayOfYear, state.solarTime);
-  const activeMotorW = frame.isMotorMoving ? state.motorPowerW : 0;
+  let activeMotorW = 0.02;
+  let statusTag = 'SLEEP';
+
+  if (state.mode === 'two_axis' && state.protection === 'none') {
+    if (solarPos.isDaylight) {
+      activeMotorW = frame.isMotorMoving ? state.motorPowerW : state.motorPowerW * 0.65;
+      statusTag = 'TRACK';
+    } else {
+      activeMotorW = 0.5;
+      statusTag = 'STBY';
+    }
+  } else if (frame.isMotorMoving) {
+    activeMotorW = state.motorPowerW;
+    statusTag = 'MOVE';
+  }
 
   const inst = computeInstantaneous({
     latDeg: state.latDeg,
@@ -202,12 +217,14 @@ function animate() {
   trackerScene.updateOLED({
     modeLabel: modeCodeForOLED(),
     timeStr: formatSolarTime(state.solarTime),
+    statusTag,
     azimuthDeg: frame.currentAzimuthDeg,
     tiltDeg: frame.currentTiltDeg,
-    powerW: Math.max(0, inst.netPowerW),
+    grossPowerW: inst.grossPowerW,
+    motorPowerW: activeMotorW,
+    netPowerW: Math.max(0, inst.netPowerW),
     irradiance: inst.It,
     cellTemp: inst.cellTemp,
-    etaPct: inst.eta * 100,
     batterySoc: state.batterySoc,
     batteryVoltage: batVoltage,
     batteryCurrentA: batCurrentA
@@ -219,7 +236,8 @@ function animate() {
     daily: dailyMetricsCache,
     currentAzimuthDeg: frame.currentAzimuthDeg,
     currentTiltDeg: frame.currentTiltDeg,
-    isMotorMoving: frame.isMotorMoving
+    isMotorMoving: frame.isMotorMoving,
+    activeMotorW
   });
 }
 
