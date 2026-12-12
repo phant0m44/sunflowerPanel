@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Задача 7: Станція на Марсі</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="task-header">
+      <div class="header-top">
+        <div class="title-group">
+          <span class="badge-topic">Космос</span>
+          <h1>Задача 7: Станція на Марсі</h1>
+        </div>
+        <button id="toggle-verification-btn" class="btn btn-accent" type="button" aria-expanded="false" aria-controls="verification-panel">
+          Показати перевірку
+        </button>
+      </div>
+
+      <p class="task-statement">
+        Дослідницька станція на Марсі працює від сонячних панелей. Марс у 1,52 раза далі від Сонця, ніж Земля, тож світла там менше. Скільки енергії дадуть панелі на Марсі, а скільки — на Землі в космосі?
+      </p>
+
+      <div class="given-strip" aria-label="Дано">
+        <div class="given-chip">
+          <span class="given-label">Сонячна стала біля Землі</span>
+          <span class="given-value">1361 Вт/м²</span>
+        </div>
+        <div class="given-chip">
+          <span class="given-label">r, відстань до Сонця</span>
+          <span class="given-value">0,4–6 а. о.</span>
+        </div>
+        <div class="given-chip">
+          <span class="given-label">S, площа панелей</span>
+          <span class="given-value">20 м²</span>
+        </div>
+        <div class="given-chip">
+          <span class="given-label">η, ККД</span>
+          <span class="given-value">0,22</span>
+        </div>
+      </div>
+
+      <section id="verification-panel" class="verification-panel" hidden>
+        <div class="verification-header">
+          <h2>Перевірка за умовою задачі</h2>
+          <span class="verification-meta">При S = <strong id="verif-s">20</strong> м², η = <strong id="verif-eta">0,22</strong></span>
+        </div>
+        <div class="verification-grid">
+          <div class="verif-card">
+            <div class="verif-title">На Землі в космосі (r = 1,00 а. о.)</div>
+            <div class="verif-line">G = 1361 · (1 / 1,00)² = <strong id="verif-earth-g">1361,00</strong> Вт/м²</div>
+            <div class="verif-line">P = 1361,00 · 20 · 0,22 = <strong id="verif-earth-p">5988,40</strong> Вт</div>
+          </div>
+          <div class="verif-card verif-card-mars">
+            <div class="verif-title">На Марсі (r = 1,52 а. о.)</div>
+            <div class="verif-line">G = 1361 · (1 / 1,52)² = <strong id="verif-mars-g">589,08</strong> Вт/м²</div>
+            <div class="verif-line">P = 589,08 · 20 · 0,22 = <strong id="verif-mars-p">2591,93</strong> Вт</div>
+          </div>
+        </div>
+        <p class="verification-note">
+          Оскільки Марс у 1,52 раза далі від Сонця, потік світла та потужність панелей зменшуються в 1,52² = <strong id="verif-ratio">2,3104</strong> раза.
+        </p>
+      </section>
+    </header>
+
+    <main class="main-content">
+      <section class="card sim-card" aria-label="2D модель сонячної системи і станції">
+        <div class="sim-toolbar">
+          <div class="sim-toolbar-left">
+            <span class="section-tag">2D модель (Three.js)</span>
+            <span id="active-location-pill" class="location-pill">Марс (1,52 а. о.)</span>
+          </div>
+          <div class="sim-toolbar-right">
+            <span class="sim-hint">Натисніть на планету або перетягніть станцію вздовж осі</span>
+            <button id="play-pause-btn" class="btn btn-secondary" type="button">Пауза</button>
+            <button id="reset-btn" class="btn btn-secondary" type="button">Скинути до Марса</button>
+          </div>
+        </div>
+
+        <div id="sim-stage" class="sim-stage">
+          <canvas id="sim-canvas"></canvas>
+          <div id="sim-labels" class="sim-labels" aria-hidden="true"></div>
+          <div class="sim-telemetry">
+            <div class="telemetry-item">
+              <span class="telemetry-label">Відстань r</span>
+              <span class="telemetry-value" id="tele-r">1,52 а. о.</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">Освітленість G</span>
+              <span class="telemetry-value" id="tele-g">589,08 Вт/м²</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">Потужність P</span>
+              <span class="telemetry-value telemetry-accent" id="tele-p">2591,93 Вт</span>
+            </div>
+            <div class="telemetry-item">
+              <span class="telemetry-label">Світла від земного</span>
+              <span class="telemetry-value" id="tele-rel">43,28 %</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="dashboard-grid">
+        <div class="left-column">
+          <section class="card controls-card">
+            <div class="card-header">
+              <h2>Параметри моделі</h2>
+            </div>
+
+            <div class="planet-bar" id="planet-buttons" role="group" aria-label="Швидкий вибір планети"></div>
+
+            <div class="control-list">
+              <div class="control-row">
+                <div class="control-label-row">
+                  <label for="input-r-num">Відстань до Сонця, r</label>
+                  <span class="control-unit">а. о. (0,40–6,00)</span>
+                </div>
+                <div class="control-inputs">
+                  <input id="input-r-range" type="range" min="0.4" max="6" step="0.01" value="1.52" aria-label="Відстань до Сонця r (повзунок)">
+                  <input id="input-r-num" type="number" min="0.4" max="6" step="0.01" value="1.52">
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-label-row">
+                  <label for="input-s-num">Площа панелей, S</label>
+                  <span class="control-unit">м² (1–100)</span>
+                </div>
+                <div class="control-inputs">
+                  <input id="input-s-range" type="range" min="1" max="100" step="1" value="20" aria-label="Площа панелей S (повзунок)">
+                  <input id="input-s-num" type="number" min="1" max="100" step="1" value="20">
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-label-row">
+                  <label for="input-eta-num">ККД панелей, η</label>
+                  <span class="control-unit">частка (0,01–1,00)</span>
+                </div>
+                <div class="control-inputs">
+                  <input id="input-eta-range" type="range" min="0.01" max="1" step="0.01" value="0.22" aria-label="ККД панелей eta (повзунок)">
+                  <input id="input-eta-num" type="number" min="0.01" max="1" step="0.01" value="0.22">
+                </div>
+              </div>
+            </div>
+
+            <p id="error-banner" class="error-banner" role="alert" hidden></p>
+          </section>
+
+          <section class="card calc-card">
+            <div class="card-header">
+              <h2>Розрахунок G і P</h2>
+              <span class="formula-pill">P = 1361 · (1/r)² · S · η</span>
+            </div>
+
+            <div class="calc-steps">
+              <div class="calc-step">
+                <div class="step-title">1. Густина сонячного потоку на відстані r</div>
+                <div class="step-formula">
+                  G = 1361 · (1 / <span id="sub-r">1,52</span>)² = 1361 · <span id="sub-inv-sq">0,432825</span> = <strong id="sub-g">589,08 Вт/м²</strong>
+                </div>
+              </div>
+
+              <div class="calc-step">
+                <div class="step-title">2. Вихідна потужність сонячних панелей</div>
+                <div class="step-formula">
+                  P = <span id="sub-g-2">589,08</span> · <span id="sub-s">20</span> · <span id="sub-eta">0,22</span> = <strong id="sub-p" class="accent-text">2591,93 Вт</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="comparison-block">
+              <h3>Порівняння Земля та Марс (при поточних S і η)</h3>
+              <table class="comparison-table">
+                <thead>
+                  <tr>
+                    <th>Позиція</th>
+                    <th>r, а. о.</th>
+                    <th>G, Вт/м²</th>
+                    <th>P, Вт</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Земля в космосі</td>
+                    <td>1,00</td>
+                    <td id="cmp-earth-g">1361,00</td>
+                    <td id="cmp-earth-p">5988,40</td>
+                  </tr>
+                  <tr>
+                    <td>Марс</td>
+                    <td>1,52</td>
+                    <td id="cmp-mars-g">589,08</td>
+                    <td id="cmp-mars-p">2591,93</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="right-column">
+          <section class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2>Залежність P від r</h2>
+                <p class="card-subtitle">Точка позначає поточне положення станції. Натисніть на графік, щоб змінити r.</p>
+              </div>
+              <div class="segmented-control" role="group" aria-label="Масштаб осі P">
+                <button id="scale-linear-btn" class="seg-btn active" type="button">Лінійна</button>
+                <button id="scale-log-btn" class="seg-btn" type="button">Логарифмічна</button>
+              </div>
+            </div>
+
+            <div id="chart-container" class="chart-container"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

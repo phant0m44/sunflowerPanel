@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Сонячний трекер 3D — Симулятор</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-BcWqcRVk.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-BWvcbFYA.js">
+    <link rel="modulepreload" crossorigin href="./assets/chart-BENKkJnA.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BONDwZZO.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <main class="viewport-stage">
+        <canvas id="scene-canvas" aria-label="Інтерактивна 3D-сцена сонячного трекера"></canvas>
+
+        <header class="top-status-bar">
+          <div class="top-pill-group">
+            <div class="status-pill">
+              <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <h1 class="app-brand-title">Сонячний трекер 3D</h1>
+              <span id="sun-state-badge" class="sun-state-badge" data-state="day">День</span>
+              <span id="top-datetime-readout" class="mono-readout">21 червня · 12:00</span>
+            </div>
+          </div>
+
+          <div class="top-pill-group">
+            <button
+              id="btn-theme-toggle"
+              class="icon-btn"
+              type="button"
+              aria-label="Перемкнути світлу та темну тему"
+              title="Змінити тему"
+            >
+              <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            </button>
+            <button
+              id="btn-toggle-sheet"
+              class="icon-btn"
+              type="button"
+              aria-expanded="true"
+              aria-controls="control-side-sheet"
+              aria-label="Згорнути або розгорнути панель керування"
+            >
+              <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <path d="M15 3v18" />
+              </svg>
+              <span>Панель</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="sun-hint-pill" class="sun-hint-pill">
+          Перетягуйте Сонце мишкою по небу, щоб змінювати сонячний час
+        </div>
+
+        <div class="floating-toolbar" role="toolbar" aria-label="Швидкі дії симуляції">
+          <button
+            id="btn-play-pause"
+            class="btn-expressive-primary"
+            type="button"
+            aria-pressed="false"
+          >
+            <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+              <polygon points="6 3 20 12 6 21 6 3" />
+            </svg>
+            <span id="play-pause-label">Старт</span>
+          </button>
+
+          <div class="connected-group" role="group" aria-label="Швидкість симуляції">
+            <button class="connected-btn speed-btn" type="button" data-speed="1" aria-pressed="false">1x</button>
+            <button class="connected-btn speed-btn" type="button" data-speed="10" aria-pressed="true">10x</button>
+            <button class="connected-btn speed-btn" type="button" data-speed="60" aria-pressed="false">60x</button>
+          </div>
+
+          <span class="toolbar-divider" aria-hidden="true"></span>
+
+          <button
+            id="btn-focus-electronics"
+            class="btn-tonal"
+            type="button"
+            aria-pressed="false"
+          >
+            <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="2" />
+              <rect x="9" y="9" width="6" height="6" />
+              <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+            </svg>
+            <span id="focus-btn-label">Огляд електроніки</span>
+          </button>
+
+          <button
+            id="btn-storm-toolbar"
+            class="btn-tonal btn-tonal-danger"
+            type="button"
+            aria-pressed="false"
+          >
+            <span>Шторм 0°</span>
+          </button>
+
+          <button
+            id="btn-snow-toolbar"
+            class="btn-tonal"
+            type="button"
+            aria-pressed="false"
+          >
+            <span>Скидання снігу 80°</span>
+          </button>
+        </div>
+      </main>
+
+      <aside id="control-side-sheet" class="side-sheet" aria-label="Параметри та аналітика">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">Керування та фізика</h2>
+            <p class="sheet-subtitle">Моделі Cooper, Hottel, Liu &amp; Jordan</p>
+          </div>
+          <button
+            id="btn-close-sheet"
+            class="icon-btn"
+            type="button"
+            aria-label="Сховати панель"
+          >
+            <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="sheet-scroll">
+          <!-- А. Сонце, дата та локація -->
+          <section class="panel-section" aria-labelledby="sec-sun-title">
+            <h3 id="sec-sun-title" class="section-heading">А. Сонце, дата та локація</h3>
+
+            <div class="chip-row" role="group" aria-label="Міста України">
+              <button class="m3-chip city-chip" type="button" data-city="kyiv" aria-pressed="true">Київ</button>
+              <button class="m3-chip city-chip" type="button" data-city="lviv" aria-pressed="false">Львів</button>
+              <button class="m3-chip city-chip" type="button" data-city="odesa" aria-pressed="false">Одеса</button>
+              <button class="m3-chip city-chip" type="button" data-city="irshava" aria-pressed="false">Ужгород / Іршава</button>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-lat">Широта місцевості (φ)</label>
+                <span id="val-lat" class="slider-value-pill">50.45°</span>
+              </div>
+              <input id="slider-lat" class="m3-slider" type="range" min="44" max="53" step="0.01" value="50.45" />
+            </div>
+
+            <div class="connected-group connected-group-full" role="group" aria-label="Сезони">
+              <button class="connected-btn season-btn" type="button" data-season="winter" aria-pressed="false">Зима</button>
+              <button class="connected-btn season-btn" type="button" data-season="spring" aria-pressed="false">Весна</button>
+              <button class="connected-btn season-btn" type="button" data-season="summer" aria-pressed="true">Літо</button>
+              <button class="connected-btn season-btn" type="button" data-season="autumn" aria-pressed="false">Осінь</button>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-day">День року (N)</label>
+                <span id="val-day" class="slider-value-pill">172 · 21 червня</span>
+              </div>
+              <input id="slider-day" class="m3-slider" type="range" min="1" max="365" step="1" value="172" />
+              <div class="sub-meta-row">
+                <span id="meta-sunrise">Схід: 03:54</span>
+                <span id="meta-sunset">Захід: 20:06</span>
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-time">Сонячний час (t)</label>
+                <span id="val-time" class="slider-value-pill">12:00</span>
+              </div>
+              <input id="slider-time" class="m3-slider" type="range" min="0" max="24" step="0.05" value="12" />
+              <div class="sub-meta-row">
+                <span id="meta-sun-elev">Висота Сонця: 63.0°</span>
+                <span id="meta-sun-az">Азимут: 0.0°</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Б. Середовище та ККД панелі -->
+          <section class="panel-section" aria-labelledby="sec-env-title">
+            <h3 id="sec-env-title" class="section-heading">Б. Середовище та ККД панелі</h3>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-cloud">Хмарність (C)</label>
+                <span id="val-cloud" class="slider-value-pill">10%</span>
+              </div>
+              <input id="slider-cloud" class="m3-slider" type="range" min="0" max="100" step="1" value="10" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-temp">Температура повітря (T_amb)</label>
+                <span id="val-temp" class="slider-value-pill">+28°C</span>
+              </div>
+              <input id="slider-temp" class="m3-slider" type="range" min="-20" max="45" step="1" value="28" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-albedo">Альбедо поверхні (ρ)</label>
+                <span id="val-albedo" class="slider-value-pill">0.20 (трава)</span>
+              </div>
+              <input id="slider-albedo" class="m3-slider" type="range" min="0.1" max="0.7" step="0.01" value="0.2" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-eta">Номінальний ККД (η_STC)</label>
+                <span id="val-eta" class="slider-value-pill">21.0%</span>
+              </div>
+              <input id="slider-eta" class="m3-slider" type="range" min="15" max="24" step="0.5" value="21" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-area">Площа панелей (A)</label>
+                <span id="val-area" class="slider-value-pill">10.0 м²</span>
+              </div>
+              <input id="slider-area" class="m3-slider" type="range" min="1" max="20" step="0.5" value="10" />
+            </div>
+          </section>
+
+          <!-- В. Механіка та режими трекера -->
+          <section class="panel-section" aria-labelledby="sec-mech-title">
+            <h3 id="sec-mech-title" class="section-heading">В. Механіка та режими трекера</h3>
+
+            <div class="connected-group connected-group-full" role="group" aria-label="Режим трекера">
+              <button class="connected-btn mode-btn" type="button" data-mode="fixed" aria-pressed="false">Фікс.</button>
+              <button class="connected-btn mode-btn" type="button" data-mode="seasonal" aria-pressed="false">Сезон.</button>
+              <button class="connected-btn mode-btn" type="button" data-mode="one_axis" aria-pressed="false">1-віс.</button>
+              <button class="connected-btn mode-btn" type="button" data-mode="two_axis" aria-pressed="true">2-віс.</button>
+            </div>
+
+            <!-- Fixed mode sliders -->
+            <div id="box-fixed" class="conditional-box" hidden>
+              <div class="slider-field">
+                <div class="slider-label-row">
+                  <label for="slider-manual-tilt">Ручний нахил (β)</label>
+                  <span id="val-manual-tilt" class="slider-value-pill">35°</span>
+                </div>
+                <input id="slider-manual-tilt" class="m3-slider" type="range" min="0" max="85" step="1" value="35" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-label-row">
+                  <label for="slider-manual-az">Ручний азимут (γ)</label>
+                  <span id="val-manual-az" class="slider-value-pill">0°</span>
+                </div>
+                <input id="slider-manual-az" class="m3-slider" type="range" min="-180" max="180" step="1" value="0" />
+              </div>
+            </div>
+
+            <!-- Seasonal mode controls -->
+            <div id="box-seasonal" class="conditional-box" hidden>
+              <div class="slider-label-row">
+                <span>Змін нахилу на рік (n)</span>
+                <span id="val-seasonal-opt" class="slider-value-pill">β_opt = 35°</span>
+              </div>
+              <div class="connected-group connected-group-full" role="group" aria-label="Кількість сезонних змін">
+                <button class="connected-btn seasonal-n-btn" type="button" data-n="1" aria-pressed="false">1</button>
+                <button class="connected-btn seasonal-n-btn" type="button" data-n="2" aria-pressed="false">2</button>
+                <button class="connected-btn seasonal-n-btn" type="button" data-n="4" aria-pressed="true">4</button>
+                <button class="connected-btn seasonal-n-btn" type="button" data-n="12" aria-pressed="false">12</button>
+              </div>
+            </div>
+
+            <!-- 1-axis mode controls -->
+            <div id="box-one-axis" class="conditional-box" hidden>
+              <div class="connected-group connected-group-full" role="group" aria-label="Активна вісь">
+                <button class="connected-btn axis-btn" type="button" data-axis="azimuth" aria-pressed="true">Лише азимут</button>
+                <button class="connected-btn axis-btn" type="button" data-axis="tilt" aria-pressed="false">Лише нахил</button>
+              </div>
+              <div id="box-one-axis-tilt" class="slider-field">
+                <div class="slider-label-row">
+                  <label for="slider-one-axis-tilt">Фіксований нахил (β)</label>
+                  <span id="val-one-axis-tilt" class="slider-value-pill">35°</span>
+                </div>
+                <input id="slider-one-axis-tilt" class="m3-slider" type="range" min="0" max="85" step="1" value="35" />
+              </div>
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-motor-speed">Швидкість приводів</label>
+                <span id="val-motor-speed" class="slider-value-pill">24°/с</span>
+              </div>
+              <input id="slider-motor-speed" class="m3-slider" type="range" min="5" max="90" step="1" value="24" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-motor-power">Витрата приводів (P_motors)</label>
+                <span id="val-motor-power" class="slider-value-pill">18 Вт</span>
+              </div>
+              <input id="slider-motor-power" class="m3-slider" type="range" min="0" max="60" step="1" value="18" />
+            </div>
+
+            <div class="info-banner">
+              <span id="mech-angles-readout">Поточні кути: γ = 0.0° · β = 20.0°</span>
+              <span id="mech-motor-status">Очікування</span>
+            </div>
+
+            <div class="protection-row">
+              <button id="btn-storm-sheet" class="btn-tonal btn-tonal-danger" type="button" aria-pressed="false">
+                Шторм (0°)
+              </button>
+              <button id="btn-snow-sheet" class="btn-tonal" type="button" aria-pressed="false">
+                Скид снігу (80°)
+              </button>
+            </div>
+          </section>
+
+          <!-- Г. Аналітика та графіки -->
+          <section class="panel-section" aria-labelledby="sec-dash-title">
+            <h3 id="sec-dash-title" class="section-heading">Г. Аналітика та графіки</h3>
+
+            <div class="kpi-grid">
+              <article class="kpi-card kpi-card--accent">
+                <span class="kpi-label">Чиста потужність</span>
+                <span id="kpi-power" class="kpi-value">0 Вт</span>
+                <span id="kpi-irr" class="kpi-unit">It: 0 Вт/м²</span>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-label">Реальний ККД</span>
+                <span id="kpi-eta" class="kpi-value">0.0%</span>
+                <span id="kpi-tcell" class="kpi-unit">T_cell: 0.0°C</span>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-label">Енергія за день</span>
+                <span id="kpi-daily" class="kpi-value">0.0 кВт·год</span>
+                <span id="kpi-daily-m2" class="kpi-unit">0.0 кВт·год/м²</span>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-label">Приріст до фікс.</span>
+                <span id="kpi-gain" class="kpi-value">+0.0%</span>
+                <span id="kpi-fixed-base" class="kpi-unit">База: 0.0 кВт·год</span>
+              </article>
+            </div>
+
+            <div class="chart-wrap">
+              <canvas id="annual-chart" aria-label="Графік порівняння річної виробітки"></canvas>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+  </body>
+</html>

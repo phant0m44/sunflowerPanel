@@ -1,0 +1,267 @@
+import * as THREE from 'three';
+import { degToRad, solarPosition, sunriseSunsetHours } from '../physics/solarMath.js';
+
+export const SKY_RADIUS = 26;
+const DOME_CENTER = new THREE.Vector3(0, 1.4, 0);
+
+/**
+ * Geographic direction vector to the Sun:
+ * +X = East, -X = West, +Y = Up, +Z = South (gamma = 0), -Z = North.
+ */
+export function sunDirectionFromAngles(alphaSDeg, gammaSDeg) {
+  const alpha = degToRad(alphaSDeg);
+  const gamma = degToRad(gammaSDeg);
+  const cosA = Math.cos(alpha);
+  return new THREE.Vector3(
+    -cosA * Math.sin(gamma),
+    Math.sin(alpha),
+    cosA * Math.cos(gamma)
+  ).normalize();
+}
+
+function createSunCoronaTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 12, half, half, half);
+  grad.addColorStop(0.0, 'rgba(255, 252, 224, 1.0)');
+  grad.addColorStop(0.18, 'rgba(255, 220, 110, 0.92)');
+  grad.addColorStop(0.45, 'rgba(255, 165, 45, 0.38)');
+  grad.addColorStop(1.0, 'rgba(255, 140, 20, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createInteractiveSun({
+  camera,
+  domElement,
+  orbitControls,
+  onDragSolarTime,
+  onDragStateChange
+}) {
+  const group = new THREE.Group();
+  group.name = 'Interactive_Sun_System';
+
+  // Core Sun sphere
+  const sunGeo = new THREE.SphereGeometry(0.95, 28, 28);
+  const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0 });
+  const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+  group.add(sunMesh);
+
+  // Corona sprite
+  const coronaMat = new THREE.SpriteMaterial({
+    map: createSunCoronaTexture(),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const coronaSprite = new THREE.Sprite(coronaMat);
+  coronaSprite.scale.set(5.4, 5.4, 1);
+  sunMesh.add(coronaSprite);
+
+  // Larger invisible hit sphere for easy mouse grabbing
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(2.6, 16, 16),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  sunMesh.add(hitMesh);
+
+  // Invisible celestial dome for raycasting drag direction
+  const domeMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(SKY_RADIUS, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.BackSide })
+  );
+  domeMesh.position.copy(DOME_CENTER);
+  group.add(domeMesh);
+
+  // Dashed daily trajectory arc
+  const arcGeo = new THREE.BufferGeometry();
+  const arcMat = new THREE.LineDashedMaterial({
+    color: 0xfbbf24,
+    dashSize: 0.7,
+    gapSize: 0.45,
+    transparent: true,
+    opacity: 0.65
+  });
+  const arcLine = new THREE.Line(arcGeo, arcMat);
+  group.add(arcLine);
+
+  // Horizon sunrise/sunset markers
+  const markerGeo = new THREE.SphereGeometry(0.24, 14, 14);
+  const markerMat = new THREE.MeshBasicMaterial({
+    color: 0xf59e0b,
+    transparent: true,
+    opacity: 0.75
+  });
+  const sunriseMarker = new THREE.Mesh(markerGeo, markerMat);
+  const sunsetMarker = new THREE.Mesh(markerGeo, markerMat);
+  group.add(sunriseMarker, sunsetMarker);
+
+  let currentLat = 50.45;
+  let currentDay = 172;
+  let isDragging = false;
+  let isHovered = false;
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  function updatePointer(ev) {
+    const rect = domElement.getBoundingClientRect();
+    pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  }
+
+  function solveTimeForDirection(targetDir) {
+    const { sunrise, sunset } = sunriseSunsetHours(currentLat, currentDay);
+    const tMin = Math.max(0.2, sunrise);
+    const tMax = Math.min(23.8, sunset);
+
+    const score = (t) => {
+      const pos = solarPosition(currentLat, currentDay, t);
+      const dir = sunDirectionFromAngles(pos.alphaSDeg, pos.gammaSDeg);
+      return dir.dot(targetDir);
+    };
+
+    const steps = 48;
+    let bestT = (tMin + tMax) * 0.5;
+    let bestDot = -2;
+    for (let i = 0; i <= steps; i += 1) {
+      const t = tMin + ((tMax - tMin) * i) / steps;
+      const d = score(t);
+      if (d > bestDot) {
+        bestDot = d;
+        bestT = t;
+      }
+    }
+
+    // Golden-section local refinement around coarse best
+    const halfStep = (tMax - tMin) / steps;
+    let a = Math.max(tMin, bestT - halfStep);
+    let b = Math.min(tMax, bestT + halfStep);
+    const phi = (Math.sqrt(5) - 1) / 2;
+    for (let iter = 0; iter < 10; iter += 1) {
+      const c = b - phi * (b - a);
+      const d = a + phi * (b - a);
+      if (score(c) > score(d)) {
+        b = d;
+      } else {
+        a = c;
+      }
+    }
+    return (a + b) * 0.5;
+  }
+
+  function onPointerDown(ev) {
+    if (ev.button !== 0) return;
+    updatePointer(ev);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(hitMesh, false);
+    if (hits.length > 0) {
+      isDragging = true;
+      orbitControls.enabled = false;
+      domElement.style.cursor = 'grabbing';
+      if (domElement.setPointerCapture) {
+        try {
+          domElement.setPointerCapture(ev.pointerId);
+        } catch {
+          // Ignore synthetic pointer events
+        }
+      }
+      onDragStateChange?.(true);
+    }
+  }
+
+  function onPointerMove(ev) {
+    updatePointer(ev);
+    raycaster.setFromCamera(pointer, camera);
+
+    if (isDragging) {
+      const hits = raycaster.intersectObject(domeMesh, false);
+      if (hits.length > 0) {
+        const dir = hits[0].point.clone().sub(DOME_CENTER).normalize();
+        const t = solveTimeForDirection(dir);
+        onDragSolarTime?.(t);
+      }
+      return;
+    }
+
+    const hits = raycaster.intersectObject(hitMesh, false);
+    const nextHover = hits.length > 0 && sunMesh.visible;
+    if (nextHover !== isHovered) {
+      isHovered = nextHover;
+      domElement.style.cursor = isHovered ? 'grab' : '';
+      const s = isHovered ? 6.4 : 5.4;
+      coronaSprite.scale.set(s, s, 1);
+    }
+  }
+
+  function onPointerUp(ev) {
+    if (!isDragging) return;
+    isDragging = false;
+    orbitControls.enabled = true;
+    domElement.style.cursor = isHovered ? 'grab' : '';
+    if (domElement.hasPointerCapture?.(ev.pointerId)) {
+      domElement.releasePointerCapture(ev.pointerId);
+    }
+    onDragStateChange?.(false);
+  }
+
+  domElement.addEventListener('pointerdown', onPointerDown);
+  domElement.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+
+  function updateTrajectoryArc(latDeg, N) {
+    currentLat = latDeg;
+    currentDay = N;
+    const { sunrise, sunset } = sunriseSunsetHours(latDeg, N);
+    const segments = 64;
+    const pts = [];
+    for (let i = 0; i <= segments; i += 1) {
+      const t = sunrise + ((sunset - sunrise) * i) / segments;
+      const pos = solarPosition(latDeg, N, t);
+      const dir = sunDirectionFromAngles(pos.alphaSDeg, pos.gammaSDeg);
+      const worldPt = dir.multiplyScalar(SKY_RADIUS).add(DOME_CENTER);
+      worldPt.y = Math.max(0.15, worldPt.y);
+      pts.push(worldPt);
+    }
+    arcGeo.setFromPoints(pts);
+    arcLine.computeLineDistances();
+
+    if (pts.length >= 2) {
+      sunriseMarker.position.copy(pts[0]);
+      sunsetMarker.position.copy(pts[pts.length - 1]);
+    }
+  }
+
+  function updateSunPosition(solarPos, cloudiness) {
+    const dir = sunDirectionFromAngles(solarPos.alphaSDeg, solarPos.gammaSDeg);
+    const pos = dir.clone().multiplyScalar(SKY_RADIUS).add(DOME_CENTER);
+    sunMesh.position.copy(pos);
+
+    const aboveHorizon = solarPos.alphaSDeg > -3;
+    sunMesh.visible = aboveHorizon;
+
+    const elevFactor = Math.max(0, Math.min(1, solarPos.alphaSDeg / 45));
+    const cloudFade = 1 - cloudiness * 0.55;
+    sunMat.color.setHSL(0.11 + elevFactor * 0.03, 0.95, 0.72 + elevFactor * 0.22);
+    coronaMat.opacity = (0.45 + elevFactor * 0.55) * cloudFade;
+    arcMat.opacity = aboveHorizon ? 0.58 * (1 - cloudiness * 0.4) : 0.2;
+  }
+
+  return {
+    group,
+    updateTrajectoryArc,
+    updateSunPosition,
+    dispose() {
+      domElement.removeEventListener('pointerdown', onPointerDown);
+      domElement.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    }
+  };
+}
