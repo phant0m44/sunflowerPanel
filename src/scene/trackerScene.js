@@ -2,11 +2,19 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { degToRad } from '../physics/solarMath.js';
 import { createGrassField } from './grassField.js';
 import { createElectronicsStand } from './electronicsStand.js';
 import { createInteractiveSun, sunDirectionFromAngles } from './interactiveSun.js';
 import { createSolarRays } from './solarRays.js';
+import { createCloudLayer } from './cloudLayer.js';
+import { createSnowSystem, computeSeasonVisuals } from './snowSystem.js';
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const GROUND_SHIFT_Y = 1.32;
@@ -73,6 +81,92 @@ function computeFieldPositions(count) {
   return positions;
 }
 
+function hardenSkyMaterial(skyMesh) {
+  const mat = skyMesh.material;
+  mat.fragmentShader = mat.fragmentShader
+    .replace(
+      'vec3 Lin = pow( vSunE * ( ( betaRTheta + betaMTheta ) / ( vBetaR + vBetaM ) ) * ( 1.0 - Fex ), vec3( 1.5 ) );',
+      'vec3 Lin = pow( max( vec3( 1e-5 ), vSunE * ( ( betaRTheta + betaMTheta ) / max( vec3( 1e-6 ), vBetaR + vBetaM ) ) * ( 1.0 - Fex ) ), vec3( 1.5 ) );'
+    )
+    .replace(
+      'Lin *= mix( vec3( 1.0 ), pow( vSunE * ( ( betaRTheta + betaMTheta ) / ( vBetaR + vBetaM ) ) * Fex, vec3( 1.0 / 2.0 ) ), clamp( pow( 1.0 - dot( up, vSunDirection ), 5.0 ), 0.0, 1.0 ) );',
+      'Lin *= mix( vec3( 1.0 ), pow( max( vec3( 1e-5 ), vSunE * ( ( betaRTheta + betaMTheta ) / max( vec3( 1e-6 ), vBetaR + vBetaM ) ) * Fex ), vec3( 0.5 ) ), clamp( pow( max( 0.0001, 1.0 - dot( up, vSunDirection ) ), 5.0 ), 0.0, 1.0 ) );'
+    )
+    .replace(
+      'L0 += ( vSunE * 19000.0 * Fex ) * sundisk;',
+      'L0 += vec3( 0.0 );'
+    )
+    .replace(
+      'vec3 retColor = pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) );',
+      'vec3 retColor = clamp( pow( max( vec3( 1e-5 ), texColor ), vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) ), vec3( 0.0 ), vec3( 6.0 ) );'
+    );
+  mat.needsUpdate = true;
+}
+
+function hardenGTAOMaterial(gtaoPass) {
+  const mat = gtaoPass.gtaoMaterial;
+  mat.fragmentShader = mat.fragmentShader
+    .replace(
+      'vec3 normalInSlice = normalize(viewNormal - sliceBitangent * dot(viewNormal, sliceBitangent));',
+      'vec3 rawSliceN = viewNormal - sliceBitangent * dot(viewNormal, sliceBitangent);\nvec3 normalInSlice = rawSliceN / max(length(rawSliceN), 1e-5);'
+    )
+    .replaceAll(
+      'normalize(viewDelta)',
+      '(viewDelta / max(length(viewDelta), 1e-5))'
+    )
+    .replace(
+      'vec2 sinHorizons = sqrt(1. - cosHorizons * cosHorizons);',
+      'cosHorizons = clamp(cosHorizons, vec2(-0.9999), vec2(0.9999));\nvec2 sinHorizons = sqrt(max(vec2(0.0), 1.0 - cosHorizons * cosHorizons));'
+    )
+    .replace(
+      'ao = pow(ao, scale);',
+      'ao = (ao >= 0.0 && ao <= 1.0) ? pow(max(0.0001, ao), scale) : 1.0;'
+    );
+  mat.needsUpdate = true;
+}
+
+const SanitizeHDRShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    float safeVal(float x) {
+      return (x >= 0.0 && x <= 10.0) ? x : ((x > 10.0) ? 10.0 : 0.0);
+    }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      gl_FragColor = vec4(safeVal(c.r), safeVal(c.g), safeVal(c.b), 1.0);
+    }
+  `
+};
+
+function upgradeToClearcoatSolarCell(mat) {
+  const phys = new THREE.MeshPhysicalMaterial({
+    name: mat.name,
+    color: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
+    map: mat.map || null,
+    normalMap: mat.normalMap || null,
+    normalScale: mat.normalScale ? mat.normalScale.clone() : new THREE.Vector2(1, 1),
+    roughnessMap: mat.roughnessMap || null,
+    metalnessMap: mat.metalnessMap || null,
+    roughness: 0.22,
+    metalness: 0.1,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.14,
+    reflectivity: 0.92,
+    envMapIntensity: 1.85,
+    side: mat.side
+  });
+  return phys;
+}
+
 export function createTrackerScene({
   canvas,
   onDragSolarTime,
@@ -93,7 +187,7 @@ export function createTrackerScene({
   renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xc6d8ec, 42, 145);
+  scene.fog = new THREE.Fog(0x8bb8e8, 75, 235);
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
   camera.position.copy(OVERVIEW_CAM.position);
@@ -107,17 +201,97 @@ export function createTrackerScene({
   controls.maxDistance = 68;
   controls.update();
 
-  // Main physical Sky + offscreen Sky for PMREMGenerator environment baking
+  // Post-processing pipeline: Render -> GTAO contact shadows -> HDR Bloom -> ToneMap Output
+  const initW = Math.max(1, canvas.clientWidth || window.innerWidth);
+  const initH = Math.max(1, canvas.clientHeight || window.innerHeight);
+  const composerTarget = new THREE.WebGLRenderTarget(initW, initH, {
+    type: THREE.HalfFloatType,
+    samples: 4
+  });
+  const composer = new EffectComposer(renderer, composerTarget);
+
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
+
+  const gtaoPass = new GTAOPass(scene, camera, initW, initH);
+  gtaoPass.output = GTAOPass.OUTPUT.Default;
+  gtaoPass.blendIntensity = 0.62;
+  gtaoPass.updateGtaoMaterial({
+    radius: 0.48,
+    distanceExponent: 1.5,
+    thickness: 1.0,
+    scale: 1.05,
+    samples: 12
+  });
+  gtaoPass.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 2,
+    normalPhi: 3,
+    radius: 6,
+    samples: 12
+  });
+  hardenGTAOMaterial(gtaoPass);
+  composer.addPass(gtaoPass);
+
+  // Strip any NaN/Inf from FP16 buffer before UnrealBloomPass 5-mip Gaussian blur
+  const sanitizePass = new ShaderPass(SanitizeHDRShader);
+  composer.addPass(sanitizePass);
+
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(initW, initH),
+    0.28,
+    0.45,
+    1.85
+  );
+  composer.addPass(bloomPass);
+
+  // Exclude sprites, sky, clouds, sun, rays, and transparent meshes from GTAO G-buffer
+  gtaoPass.overrideVisibility = function () {
+    const cache = this._visibilityCache;
+    this.scene.traverse((object) => {
+      cache.set(object, object.visible);
+      if (object.isPoints || object.isLine || object.isSprite || object.userData?.noAO) {
+        object.visible = false;
+        return;
+      }
+      if (object.isMesh && object.material && !Array.isArray(object.material)) {
+        if (object.material.transparent || object.material.visible === false) {
+          object.visible = false;
+        }
+      }
+    });
+  };
+
+  const outputPass = new OutputPass();
+  composer.addPass(outputPass);
+
+  // Main physical Sky + offscreen contrast Sky+Ground+Sun for PMREMGenerator
   const sky = new Sky();
   sky.scale.setScalar(450);
+  sky.userData.noAO = true;
+  hardenSkyMaterial(sky);
   scene.add(sky);
   const skyUniforms = sky.material.uniforms;
 
   const envScene = new THREE.Scene();
   const envSky = new Sky();
   envSky.scale.setScalar(100);
+  hardenSkyMaterial(envSky);
   envScene.add(envSky);
   const envSkyUniforms = envSky.material.uniforms;
+
+  const envGroundMat = new THREE.MeshBasicMaterial({ color: 0x1c2614, side: THREE.BackSide });
+  const envGroundDome = new THREE.Mesh(
+    new THREE.SphereGeometry(90, 24, 12, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+    envGroundMat
+  );
+  envScene.add(envGroundDome);
+
+  const envSunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(5.5, 16, 16),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(6.0, 5.0, 3.2), toneMapped: false })
+  );
+  envScene.add(envSunDisc);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -125,7 +299,13 @@ export function createTrackerScene({
   let lastEnvAlpha = -999;
   let lastEnvGamma = -999;
   let lastEnvCloud = -1;
+  let lastEnvSnow = -1;
   let lastEnvBakeTime = -1;
+
+  // Procedural Cloud Layer
+  const cloudLayer = createCloudLayer();
+  cloudLayer.mesh.userData.noAO = true;
+  scene.add(cloudLayer.mesh);
 
   // Subtle night starfield
   const starCount = 460;
@@ -150,32 +330,83 @@ export function createTrackerScene({
   });
   scene.add(new THREE.Points(starGeo, starMat));
 
-  // Sun DirectionalLight + HemisphereLight
-  const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.8);
+  // Primary contrast Sun DirectionalLight + low fill HemisphereLight
+  const sunLight = new THREE.DirectionalLight(0xfff4e0, 3.2);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 1;
-  sunLight.shadow.camera.far = 95;
+  sunLight.shadow.camera.far = 100;
   sunLight.shadow.camera.left = -10;
   sunLight.shadow.camera.right = 10;
   sunLight.shadow.camera.top = 10;
   sunLight.shadow.camera.bottom = -10;
-  sunLight.shadow.bias = -0.00045;
+  sunLight.shadow.bias = -0.0005;
   sunLight.shadow.normalBias = 0.02;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x3f6212, 0.65);
+  const hemiLight = new THREE.HemisphereLight(0x7ab8ff, 0x2a3b14, 0.34);
   scene.add(hemiLight);
 
-  // Seamless PBR ground circle (receives Grass005 maps from panel.glb once loaded)
+  // Seamless seasonal & winter sparkling PBR ground circle
   const meadowGeo = new THREE.CircleGeometry(150, 72);
   meadowGeo.rotateX(-Math.PI / 2);
+  const meadowUniforms = {
+    uSnowFactor: { value: 0.0 },
+    uAutumnFactor: { value: 0.0 },
+    uSpringFactor: { value: 0.0 },
+    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) }
+  };
+
   const meadowMat = new THREE.MeshStandardMaterial({
-    color: 0x527332,
-    roughness: 0.92,
+    color: 0xffffff,
+    roughness: 0.90,
     metalness: 0.0
   });
+  meadowMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSnowFactor = meadowUniforms.uSnowFactor;
+    shader.uniforms.uAutumnFactor = meadowUniforms.uAutumnFactor;
+    shader.uniforms.uSpringFactor = meadowUniforms.uSpringFactor;
+    shader.uniforms.uSunDir = meadowUniforms.uSunDir;
+
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWorld;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvGroundWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uSnowFactor;
+        uniform float uAutumnFactor;
+        uniform float uSpringFactor;
+        uniform vec3 uSunDir;
+        varying vec3 vGroundWorld;`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 summerG = vec3(0.82, 0.92, 0.72);
+        vec3 springG = vec3(0.92, 1.05, 0.78);
+        vec3 autumnG = vec3(1.06, 0.82, 0.50);
+        vec3 seasonMul = mix(summerG, springG, uSpringFactor);
+        seasonMul = mix(seasonMul, autumnG, uAutumnFactor);
+        diffuseColor.rgb *= seasonMul;
+        vec3 snowAlbedo = vec3(0.88, 0.93, 0.99);
+        diffuseColor.rgb = mix(diffuseColor.rgb, snowAlbedo, uSnowFactor * 0.92);
+        float snowGlint = pow(max(0.0001, fract(sin(dot(floor(vGroundWorld.xz * 18.0), vec2(12.9898, 78.233))) * 43758.5453)), 18.0);
+        diffuseColor.rgb += vec3(0.45, 0.55, 0.70) * snowGlint * uSnowFactor * max(0.0, uSunDir.y);`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.85, uSnowFactor);`
+      );
+  };
+
   const meadowMesh = new THREE.Mesh(meadowGeo, meadowMat);
   meadowMesh.position.y = 0.0;
   meadowMesh.receiveShadow = true;
@@ -193,6 +424,7 @@ export function createTrackerScene({
   );
   compassRing.rotation.x = -Math.PI / 2;
   compassRing.position.y = 0.015;
+  compassRing.userData.noAO = true;
   scene.add(compassRing);
 
   const cardinalMarks = [
@@ -207,12 +439,26 @@ export function createTrackerScene({
     scene.add(sp);
   }
 
-  // Volumetric 3D Grass
+  // Volumetric 3D Grass + Snowfall
   const grassField = createGrassField({
     count: 11000,
     standPos: { x: 4.45, z: 1.55 }
   });
+  grassField.mesh.userData.noAO = true;
   scene.add(grassField.mesh);
+
+  const snowSystem = createSnowSystem(950);
+  scene.add(snowSystem.points);
+
+  // Concrete pad winter snow dusting material (shared across clones)
+  const concreteSnowMat = new THREE.MeshStandardMaterial({
+    color: 0xedf4ff,
+    roughness: 0.86,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
 
   // Electronics Stand, Corrugated Conduit, PCBs & Live OLED_Screen
   const stand = createElectronicsStand({
@@ -229,13 +475,14 @@ export function createTrackerScene({
     onDragSolarTime,
     onDragStateChange
   });
+  interactiveSun.group.userData.noAO = true;
   scene.add(interactiveSun.group);
 
   // Interactive Solar Rays + Normal/Theta diagram
   const solarRays = createSolarRays();
+  solarRays.group.userData.noAO = true;
   scene.add(solarRays.group);
 
-  // Multi-panel field group & clone rigs
   const panelFieldGroup = new THREE.Group();
   panelFieldGroup.name = 'Panel_Field_Group';
   scene.add(panelFieldGroup);
@@ -244,6 +491,8 @@ export function createTrackerScene({
   let panelRigs = [];
   let requestedPanelCount = 1;
   let fieldCenter = new THREE.Vector3(0, 1.2, 0);
+  let lastSeasonVisuals = { snowFactor: 0, autumnFactor: 0, springFactor: 0 };
+  let lastSunDir = new THREE.Vector3(0, 0.8, 0.6);
 
   const qYaw = new THREE.Quaternion();
   let currentAzimuthDeg = 0;
@@ -363,6 +612,33 @@ export function createTrackerScene({
     return cloned;
   }
 
+  function enhanceModelMaterials(obj) {
+    const enhanceOne = (mat) => {
+      if (!mat) return mat;
+      if (mat.name === 'Матеріал') {
+        return upgradeToClearcoatSolarCell(mat);
+      }
+      if (
+        mat.metalness > 0.3 ||
+        mat.name.startsWith('material') ||
+        mat.name === 'Матеріал.004' ||
+        mat.name === 'Матеріал.005'
+      ) {
+        mat.envMapIntensity = 1.75;
+      } else {
+        mat.envMapIntensity = 1.15;
+      }
+      mat.needsUpdate = true;
+      return mat;
+    };
+
+    if (Array.isArray(obj.material)) {
+      obj.material = obj.material.map(enhanceOne);
+    } else if (obj.material) {
+      obj.material = enhanceOne(obj.material);
+    }
+  }
+
   // Load panel.glb
   const gltfLoader = new GLTFLoader();
   gltfLoader.load(
@@ -382,6 +658,7 @@ export function createTrackerScene({
           } else {
             obj.castShadow = true;
             obj.receiveShadow = true;
+            enhanceModelMaterials(obj);
           }
           if (obj.name === 'Base_Pole' && obj.material) {
             basePoleMat = obj.material;
@@ -389,13 +666,11 @@ export function createTrackerScene({
         }
       });
 
-      // Apply Ground_Grass PBR textures seamlessly to the large meadow plane and remove square patch
       if (grassObj && grassObj.material) {
         const gMat = grassObj.material;
         if (gMat.map) meadowMat.map = repeatTextureForMeadow(gMat.map, true);
         if (gMat.normalMap) meadowMat.normalMap = repeatTextureForMeadow(gMat.normalMap, false);
         if (gMat.roughnessMap) meadowMat.roughnessMap = repeatTextureForMeadow(gMat.roughnessMap, false);
-        meadowMat.color.setHex(0xffffff);
         meadowMat.needsUpdate = true;
         grassObj.visible = false;
         if (grassObj.parent) {
@@ -403,17 +678,17 @@ export function createTrackerScene({
         }
       }
 
-      // Lift all tracker mechanism root nodes so lower panel edge clears concrete at 85 deg
       for (const child of modelRoot.children) {
         if (child.name !== 'Concrete_Base' && child.name !== 'Ground_Grass') {
           child.position.y += MAST_LIFT_Y;
         }
       }
 
-      // Add steel riser pedestal bridging Concrete_Base (Y=0.119) to Base_Pole bottom (Y=0.668)
+      // Steel riser pedestal bridging Concrete_Base (Y=0.119) to Base_Pole bottom (Y=0.668)
       const riserMat = basePoleMat
         ? basePoleMat.clone()
-        : new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.35 });
+        : new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.32 });
+      riserMat.envMapIntensity = 1.75;
 
       const riserGroup = new THREE.Group();
       riserGroup.name = 'Mast_Riser_Pedestal';
@@ -445,9 +720,20 @@ export function createTrackerScene({
         }
       }
 
+      // Subtle snow dusting rim on Concrete_Base top edges in winter
+      const concreteSnowCap = new THREE.Mesh(
+        new THREE.RingGeometry(0.55, 2.42, 4, 1),
+        concreteSnowMat
+      );
+      concreteSnowCap.rotation.x = -Math.PI / 2;
+      concreteSnowCap.rotation.z = Math.PI / 4;
+      concreteSnowCap.position.set(0, 0.123, 0);
+      concreteSnowCap.receiveShadow = true;
+
       const template = new THREE.Group();
       template.add(modelRoot);
       template.add(riserGroup);
+      template.add(concreteSnowCap);
       trackerTemplate = template;
 
       rebuildPanelField(requestedPanelCount);
@@ -466,6 +752,9 @@ export function createTrackerScene({
     const w = Math.max(1, parent.clientWidth);
     const h = Math.max(1, parent.clientHeight);
     renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+    gtaoPass.setSize(w, h);
+    bloomPass.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -499,14 +788,25 @@ export function createTrackerScene({
       targetTiltDeg = tiltDeg;
       applyTrackerKinematics(currentAzimuthDeg, currentTiltDeg);
     },
-    updateEnvironment({ solarPos, cloudiness, albedo, latDeg, dayOfYear }) {
+    updateEnvironment({ solarPos, cloudiness, albedo, ambientTemp = 20, latDeg, dayOfYear }) {
       interactiveSun.updateTrajectoryArc(latDeg, dayOfYear);
       interactiveSun.updateSunPosition(solarPos, cloudiness);
 
       const sunDir = sunDirectionFromAngles(solarPos.alphaSDeg, solarPos.gammaSDeg);
-      const turbidity = 2.2 + cloudiness * 16.0;
-      const rayleigh = Math.max(0.45, 2.2 - cloudiness * 1.45);
-      const mieCoeff = 0.004 + cloudiness * 0.024;
+      lastSunDir.copy(sunDir);
+
+      const visuals = computeSeasonVisuals({ dayOfYear, ambientTemp, albedo });
+      lastSeasonVisuals = visuals;
+
+      const elev = Math.max(0, solarPos.alphaSDeg);
+      const dayFactor = Math.max(0, Math.min(1, (solarPos.alphaSDeg + 2) / 14));
+      const clearFactor = 1 - cloudiness * 0.72;
+      const sunsetFactor = Math.max(0, 1 - Math.abs(solarPos.alphaSDeg - 3) / 11) * (1 - cloudiness * 0.6);
+
+      // Richer blue daytime sky, cooler winter sky, warm dawn/sunset
+      const turbidity = 1.6 + cloudiness * 14.0 + sunsetFactor * 2.5;
+      const rayleigh = Math.max(0.55, 2.6 - cloudiness * 1.8 + visuals.snowFactor * 0.3);
+      const mieCoeff = 0.0035 + cloudiness * 0.022;
 
       skyUniforms.sunPosition.value.copy(sunDir);
       skyUniforms.turbidity.value = turbidity;
@@ -520,10 +820,22 @@ export function createTrackerScene({
       envSkyUniforms.mieCoefficient.value = mieCoeff;
       envSkyUniforms.mieDirectionalG.value = 0.82;
 
-      // Rebake PMREM environment from Sky when sun or clouds shift meaningfully
+      envSunDisc.position.copy(sunDir).multiplyScalar(82);
+      envSunDisc.visible = solarPos.alphaSDeg > -2;
+      envGroundMat.color.setRGB(
+        THREE.MathUtils.lerp(0.09, 0.52, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.13, 0.56, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.06, 0.64, visuals.snowFactor)
+      );
+
+      // Rebake high-contrast Sky+Ground+Sun PMREM environment when sun/clouds/season shift
       const angleDiff = Math.abs(solarPos.alphaSDeg - lastEnvAlpha) + Math.abs(solarPos.gammaSDeg - lastEnvGamma);
       const cloudDiff = Math.abs(cloudiness - lastEnvCloud);
-      if (envRT === null || (elapsed - lastEnvBakeTime > 0.25 && (angleDiff > 1.8 || cloudDiff > 0.05))) {
+      const snowDiff = Math.abs(visuals.snowFactor - lastEnvSnow);
+      if (
+        envRT === null ||
+        (elapsed - lastEnvBakeTime > 0.25 && (angleDiff > 1.8 || cloudDiff > 0.05 || snowDiff > 0.1))
+      ) {
         const nextRT = pmrem.fromScene(envScene, 0.02);
         scene.environment = nextRT.texture;
         if (envRT) envRT.dispose();
@@ -531,51 +843,62 @@ export function createTrackerScene({
         lastEnvAlpha = solarPos.alphaSDeg;
         lastEnvGamma = solarPos.gammaSDeg;
         lastEnvCloud = cloudiness;
+        lastEnvSnow = visuals.snowFactor;
         lastEnvBakeTime = elapsed;
       }
 
-      const elev = Math.max(0, solarPos.alphaSDeg);
-      const dayFactor = Math.max(0, Math.min(1, (solarPos.alphaSDeg + 2) / 14));
-      const clearFactor = 1 - cloudiness * 0.72;
-
-      scene.environmentIntensity = 0.28 + dayFactor * (0.68 - cloudiness * 0.2);
-      renderer.toneMappingExposure = 0.78 + dayFactor * 0.24;
+      scene.environmentIntensity = 0.40 + dayFactor * (0.95 - cloudiness * 0.25);
+      renderer.toneMappingExposure = 0.46 + dayFactor * 0.14;
       starMat.opacity = Math.max(0, Math.min(0.85, (-solarPos.alphaSDeg - 1) / 8)) * (1 - cloudiness * 0.8);
 
       if (solarPos.alphaSDeg > -2) {
-        sunLight.position.copy(fieldCenter).addScaledVector(sunDir, 38);
+        sunLight.position.copy(fieldCenter).addScaledVector(sunDir, 42);
         const warmth = Math.max(0, Math.min(1, elev / 30));
         sunLight.color.setHSL(0.08 + warmth * 0.04, 0.85 - warmth * 0.7, 0.65 + warmth * 0.32);
-        sunLight.intensity = (0.3 + dayFactor * 2.8) * clearFactor;
+        sunLight.intensity = (0.45 + dayFactor * 3.95) * clearFactor;
       } else {
         sunLight.position.set(fieldCenter.x - 14, 20, fieldCenter.z - 12);
         sunLight.color.setHex(0x64748b);
-        sunLight.intensity = 0.28;
+        sunLight.intensity = 0.32;
       }
 
-      const snowMix = Math.max(0, Math.min(1, (albedo - 0.35) / 0.35));
-      meadowMat.color.setRGB(
-        THREE.MathUtils.lerp(1.0, 1.48, snowMix),
-        THREE.MathUtils.lerp(1.0, 1.54, snowMix),
-        THREE.MathUtils.lerp(1.0, 1.65, snowMix)
+      // Low fill HemisphereLight so DirectionalLight shadows stay crisp and contrastive
+      hemiLight.intensity = 0.14 + dayFactor * (0.34 - cloudiness * 0.08);
+      hemiLight.color.setRGB(
+        THREE.MathUtils.lerp(0.45, 0.56, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.70, 0.78, visuals.snowFactor),
+        1.0
       );
-
-      hemiLight.intensity = 0.24 + dayFactor * (0.58 - cloudiness * 0.16);
       hemiLight.groundColor.setRGB(
-        THREE.MathUtils.lerp(0.22, 0.65, snowMix),
-        THREE.MathUtils.lerp(0.34, 0.7, snowMix),
-        THREE.MathUtils.lerp(0.12, 0.76, snowMix)
+        THREE.MathUtils.lerp(0.14, 0.52, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.20, 0.58, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.08, 0.66, visuals.snowFactor)
       );
 
-      // Horizon fog color blended smoothly between night navy, warm dawn/sunset, and bright day sky
-      const sunsetFactor = Math.max(0, 1 - Math.abs(solarPos.alphaSDeg - 3) / 11) * (1 - cloudiness * 0.6);
-      const dayFogR = THREE.MathUtils.lerp(0.05, 0.74 - cloudiness * 0.15, dayFactor);
-      const dayFogG = THREE.MathUtils.lerp(0.07, 0.82 - cloudiness * 0.18, dayFactor);
+      // Update seamless seasonal ground & concrete snow dusting
+      meadowUniforms.uSnowFactor.value = visuals.snowFactor;
+      meadowUniforms.uAutumnFactor.value = visuals.autumnFactor;
+      meadowUniforms.uSpringFactor.value = visuals.springFactor;
+      meadowUniforms.uSunDir.value.copy(sunDir);
+      concreteSnowMat.opacity = visuals.snowFactor * 0.88;
+
+      // Update procedural cloud dome
+      cloudLayer.update({
+        elapsed,
+        cloudiness,
+        sunDir,
+        dayFactor,
+        sunsetFactor
+      });
+
+      // Distant horizon fog without whitewashing nearby terrain
+      const dayFogR = THREE.MathUtils.lerp(0.05, 0.56 - cloudiness * 0.08, dayFactor);
+      const dayFogG = THREE.MathUtils.lerp(0.07, 0.72 - cloudiness * 0.12, dayFactor);
       const dayFogB = THREE.MathUtils.lerp(0.14, 0.90 - cloudiness * 0.16, dayFactor);
       scene.fog.color.setRGB(
-        THREE.MathUtils.lerp(dayFogR, 0.88, sunsetFactor * 0.45),
-        THREE.MathUtils.lerp(dayFogG, 0.68, sunsetFactor * 0.45),
-        THREE.MathUtils.lerp(dayFogB, 0.56, sunsetFactor * 0.45)
+        THREE.MathUtils.lerp(dayFogR, 0.86, sunsetFactor * 0.45),
+        THREE.MathUtils.lerp(dayFogG, 0.64, sunsetFactor * 0.45),
+        THREE.MathUtils.lerp(dayFogB, 0.52, sunsetFactor * 0.45)
       );
     },
     updateSolarRays({ enabled, solarPos, panelTiltDeg, panelAzimuthDeg, cosTheta, cloudiness }) {
@@ -612,7 +935,7 @@ export function createTrackerScene({
     getFocusMode() {
       return focusMode;
     },
-    step() {
+    step(windStrength = 1.0) {
       const dt = Math.min(clock.getDelta(), 0.05);
       elapsed += dt;
 
@@ -636,6 +959,9 @@ export function createTrackerScene({
 
       applyTrackerKinematics(currentAzimuthDeg, currentTiltDeg);
 
+      grassField.update(elapsed, windStrength, lastSeasonVisuals, lastSunDir);
+      snowSystem.update(dt, elapsed, lastSeasonVisuals.snowFactor, windStrength, fieldCenter);
+
       if (camAnim) {
         camAnim.progress = Math.min(1, camAnim.progress + dt / 0.85);
         const t = 1 - Math.pow(1 - camAnim.progress, 3);
@@ -645,15 +971,14 @@ export function createTrackerScene({
       }
 
       controls.update();
-      renderer.render(scene, camera);
+      composer.render();
 
       return {
         dt,
         elapsed,
         currentAzimuthDeg,
         currentTiltDeg,
-        isMotorMoving,
-        grassField
+        isMotorMoving
       };
     },
     dispose() {
@@ -661,6 +986,7 @@ export function createTrackerScene({
       interactiveSun.dispose();
       controls.dispose();
       if (envRT) envRT.dispose();
+      composer.dispose();
       pmrem.dispose();
       renderer.dispose();
     }

@@ -138,6 +138,17 @@ export function bindUIControls(state, handlers) {
     });
   });
 
+  document.querySelectorAll('.sim-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.simMode = btn.dataset.simmode;
+      if (state.simMode === 'year' && (state.solarTime < 9 || state.solarTime > 15)) {
+        state.solarTime = 12.0;
+      }
+      syncControls();
+      handlers.onStateChange?.('time');
+    });
+  });
+
   els.btnFocusElectronics.addEventListener('click', () => {
     const mode = handlers.onToggleFocus?.();
     const isElec = mode === 'electronics';
@@ -300,6 +311,7 @@ export function bindUIControls(state, handlers) {
     els.btnPlayPause.setAttribute('aria-pressed', state.isPlaying ? 'true' : 'false');
     els.playPauseLabel.textContent = state.isPlaying ? 'Пауза' : 'Старт';
     setPressedGroup('.speed-btn', 'speed', state.simSpeed);
+    setPressedGroup('.sim-mode-btn', 'simmode', state.simMode);
     setPressedGroup('.city-chip', 'city', state.cityId || '');
     setPressedGroup('.season-btn', 'season', state.seasonId || '');
     setPressedGroup('.mode-btn', 'mode', state.mode);

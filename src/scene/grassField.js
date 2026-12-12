@@ -57,7 +57,10 @@ export function createGrassField({
   const uniforms = {
     uTime: { value: 0 },
     uWindStrength: { value: 1.0 },
-    uSnowFactor: { value: 0.0 }
+    uSnowFactor: { value: 0.0 },
+    uAutumnFactor: { value: 0.0 },
+    uSpringFactor: { value: 0.0 },
+    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) }
   };
 
   const mat = new THREE.MeshStandardMaterial({
@@ -71,6 +74,9 @@ export function createGrassField({
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uWindStrength = uniforms.uWindStrength;
     shader.uniforms.uSnowFactor = uniforms.uSnowFactor;
+    shader.uniforms.uAutumnFactor = uniforms.uAutumnFactor;
+    shader.uniforms.uSpringFactor = uniforms.uSpringFactor;
+    shader.uniforms.uSunDir = uniforms.uSunDir;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -78,18 +84,23 @@ export function createGrassField({
         `#include <common>
         uniform float uTime;
         uniform float uWindStrength;
-        varying float vBladeH;`
+        uniform float uSnowFactor;
+        varying float vBladeH;
+        varying vec3 vWorldPos;`
       )
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vBladeH = clamp(position.y / 0.24, 0.0, 1.0);
+        transformed.y *= (1.0 - 0.68 * uSnowFactor);
         vec4 instOrigin = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float swayPhase = uTime * 2.1 + instOrigin.x * 0.75 + instOrigin.z * 0.55;
-        float sway = (sin(swayPhase) + 0.38 * sin(swayPhase * 2.3 + 1.1)) * uWindStrength;
+        float wave = sin(uTime * 2.1 + instOrigin.x * 0.55 + instOrigin.z * 0.42);
+        float gust = 0.42 * sin(uTime * 3.7 - instOrigin.x * 0.9 + instOrigin.z * 0.65);
+        float sway = (wave + gust) * uWindStrength * (1.0 - 0.55 * uSnowFactor);
         float bend = vBladeH * vBladeH;
-        transformed.x += sway * 0.065 * bend;
-        transformed.z += cos(swayPhase * 0.85) * 0.032 * bend * uWindStrength;`
+        transformed.x += sway * 0.072 * bend;
+        transformed.z += cos(uTime * 1.7 + instOrigin.z * 0.6) * 0.036 * bend * uWindStrength;
+        vWorldPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;`
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -97,14 +108,25 @@ export function createGrassField({
         '#include <common>',
         `#include <common>
         uniform float uSnowFactor;
-        varying float vBladeH;`
+        uniform float uAutumnFactor;
+        uniform float uSpringFactor;
+        uniform vec3 uSunDir;
+        varying float vBladeH;
+        varying vec3 vWorldPos;`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec3 baseTint = mix(vec3(0.22, 0.38, 0.14), vec3(0.45, 0.64, 0.22), vBladeH);
-        vec3 snowTint = vec3(0.84, 0.89, 0.94);
-        diffuseColor.rgb *= mix(baseTint, snowTint, uSnowFactor * (0.45 + 0.55 * vBladeH));`
+        float rootAO = mix(0.32, 1.0, smoothstep(0.0, 0.58, vBladeH));
+        vec3 summerTint = mix(vec3(0.20, 0.36, 0.12), vec3(0.42, 0.64, 0.20), vBladeH);
+        vec3 springTint = mix(vec3(0.24, 0.44, 0.14), vec3(0.52, 0.78, 0.24), vBladeH);
+        vec3 autumnTint = mix(vec3(0.38, 0.26, 0.10), vec3(0.76, 0.54, 0.18), vBladeH);
+        vec3 grassCol = mix(summerTint, springTint, uSpringFactor);
+        grassCol = mix(grassCol, autumnTint, uAutumnFactor);
+        vec3 snowTint = mix(vec3(0.74, 0.84, 0.96), vec3(0.96, 0.98, 1.0), vBladeH);
+        diffuseColor.rgb *= mix(grassCol, snowTint, uSnowFactor * (0.55 + 0.45 * vBladeH)) * rootAO;
+        float glint = pow(max(0.0001, fract(sin(dot(floor(vWorldPos.xz * 26.0), vec2(12.9898, 78.233))) * 43758.5453)), 16.0);
+        diffuseColor.rgb += vec3(0.55, 0.65, 0.80) * glint * uSnowFactor * max(0.0, uSunDir.y);`
       );
   };
 
@@ -118,25 +140,34 @@ export function createGrassField({
   function setExclusions(panelPositions = [{ x: 0, z: 0 }]) {
     const panels = panelPositions && panelPositions.length > 0 ? panelPositions : [{ x: 0, z: 0 }];
 
-    let minX = -10;
-    let maxX = 10;
-    let minZ = -10;
-    let maxZ = 10;
+    let minX = -8;
+    let maxX = 8;
+    let minZ = -8;
+    let maxZ = 8;
     for (const p of panels) {
-      minX = Math.min(minX, p.x - 8);
-      maxX = Math.max(maxX, p.x + 8);
-      minZ = Math.min(minZ, p.z - 8);
-      maxZ = Math.max(maxZ, p.z + 8);
+      minX = Math.min(minX, p.x - 9.5);
+      maxX = Math.max(maxX, p.x + 9.5);
+      minZ = Math.min(minZ, p.z - 9.5);
+      maxZ = Math.max(maxZ, p.z + 9.5);
     }
+    const cx = (minX + maxX) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    const rx = (maxX - minX) * 0.52;
+    const rz = (maxZ - minZ) * 0.52;
 
     const rand = mulberry32(421337);
     let placed = 0;
     let attempts = 0;
 
-    while (placed < count && attempts < count * 8) {
+    while (placed < count && attempts < count * 10) {
       attempts += 1;
-      const x = minX + rand() * (maxX - minX);
-      const z = minZ + rand() * (maxZ - minZ);
+      const radial = Math.sqrt(rand());
+      const theta = rand() * Math.PI * 2;
+      // Softly feather density near outer 25% of field ellipse so there is no rectangular seam
+      if (radial > 0.75 && rand() > (1 - radial) / 0.25) continue;
+
+      const x = cx + Math.cos(theta) * rx * radial;
+      const z = cz + Math.sin(theta) * rz * radial;
 
       let excluded = false;
       for (let i = 0; i < panels.length; i += 1) {
@@ -181,11 +212,13 @@ export function createGrassField({
   return {
     mesh,
     setExclusions,
-    update(elapsed, windStrength, albedo) {
+    update(elapsed, windStrength, visuals, sunDir) {
       uniforms.uTime.value = elapsed;
       uniforms.uWindStrength.value = windStrength;
-      const snow = Math.max(0, Math.min(1, (albedo - 0.35) / 0.35));
-      uniforms.uSnowFactor.value = snow;
+      uniforms.uSnowFactor.value = visuals.snowFactor;
+      uniforms.uAutumnFactor.value = visuals.autumnFactor;
+      uniforms.uSpringFactor.value = visuals.springFactor;
+      if (sunDir) uniforms.uSunDir.value.copy(sunDir);
     }
   };
 }

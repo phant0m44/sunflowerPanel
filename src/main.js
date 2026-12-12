@@ -22,6 +22,7 @@ const state = {
   solarTime: 12.0,
   isPlaying: false,
   simSpeed: 10,
+  simMode: 'day',
 
   cloudiness: 0.10,
   ambientTemp: 28,
@@ -121,6 +122,7 @@ function recomputeAndApply() {
     solarPos,
     cloudiness: state.cloudiness,
     albedo: state.albedo,
+    ambientTemp: state.ambientTemp,
     latDeg: state.latDeg,
     dayOfYear: state.dayOfYear
   });
@@ -173,21 +175,55 @@ const initTarget = computeTargetAngles({
 });
 trackerScene.snapToTargets({ azimuthDeg: initTarget.gamma, tiltDeg: initTarget.beta });
 
+let dayProgress = state.dayOfYear;
+
+function seasonIdForDay(N) {
+  if (N >= 335 || N <= 59) return 'winter';
+  if (N >= 60 && N <= 151) return 'spring';
+  if (N >= 152 && N <= 243) return 'summer';
+  return 'autumn';
+}
+
+function applyDayClimate(N) {
+  state.seasonId = seasonIdForDay(N);
+  state.ambientTemp = Math.round(10 - 15 * Math.cos((2 * Math.PI * (N - 18)) / 365));
+  state.albedo = state.ambientTemp <= 0 ? 0.65 : 0.20;
+}
+
 function animate() {
   requestAnimationFrame(animate);
 
-  const frame = trackerScene.step();
+  const windStrength = state.protection === 'storm' ? 2.4 : 1.0;
+  const frame = trackerScene.step(windStrength);
 
   if (state.isPlaying) {
-    // 1x = 1 solar min/sec (1/60 hr/sec), 10x = 10 min/sec, 60x = 1 hr/sec
-    const deltaHours = (frame.dt * state.simSpeed) / 60;
-    state.solarTime = (state.solarTime + deltaHours) % 24;
+    if (state.simMode === 'year') {
+      const daysPerSec = state.simSpeed === 60 ? 30 : state.simSpeed === 10 ? 14 : 6;
+      dayProgress += frame.dt * daysPerSec;
+      while (dayProgress > 365) dayProgress -= 365;
+      const nextDay = Math.max(1, Math.min(365, Math.floor(dayProgress)));
+      if (nextDay !== state.dayOfYear) {
+        state.dayOfYear = nextDay;
+        applyDayClimate(nextDay);
+        recomputeDailyAndAnnual(false);
+      }
+    } else {
+      // 1x = 1 solar min/sec, 10x = 10 min/sec, 60x = 1 hr/sec; rolls into next day at 24:00
+      const deltaHours = (frame.dt * state.simSpeed) / 60;
+      state.solarTime += deltaHours;
+      if (state.solarTime >= 24) {
+        state.solarTime -= 24;
+        state.dayOfYear = (state.dayOfYear % 365) + 1;
+        dayProgress = state.dayOfYear;
+        applyDayClimate(state.dayOfYear);
+        recomputeDailyAndAnnual(false);
+      }
+    }
     ui.syncControls();
     recomputeAndApply();
+  } else {
+    dayProgress = state.dayOfYear;
   }
-
-  const windStrength = state.protection === 'storm' ? 2.4 : 1.0;
-  frame.grassField.update(frame.elapsed, windStrength, state.albedo);
 
   const solarPos = solarPosition(state.latDeg, state.dayOfYear, state.solarTime);
   const totalMotorNominalW = state.motorPowerW * state.panelCount;

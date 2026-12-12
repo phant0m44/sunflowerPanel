@@ -254,7 +254,7 @@ export function createElectronicsStand({
 
   const oledMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(0.185, 0.096),
-    new THREE.MeshBasicMaterial({ map: oledTex })
+    new THREE.MeshBasicMaterial({ map: oledTex, toneMapped: false })
   );
   oledMesh.name = 'OLED_Screen';
   oledMesh.position.set(0, 0, 0.0105);

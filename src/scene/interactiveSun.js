@@ -48,9 +48,14 @@ export function createInteractiveSun({
   const group = new THREE.Group();
   group.name = 'Interactive_Sun_System';
 
-  // Core Sun sphere
-  const sunGeo = new THREE.SphereGeometry(1.55, 32, 32);
-  const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff8d6 });
+  // Core Sun sphere (HDR-bright for UnrealBloomPass, ignored by GTAO)
+  const sunGeo = new THREE.SphereGeometry(2.0, 32, 32);
+  const sunMat = new THREE.MeshBasicMaterial({
+    color: 0xfff8d6,
+    toneMapped: false,
+    depthWrite: false,
+    fog: false
+  });
   const sunMesh = new THREE.Mesh(sunGeo, sunMat);
   group.add(sunMesh);
 
@@ -60,6 +65,7 @@ export function createInteractiveSun({
     map: coronaTex,
     transparent: true,
     depthWrite: false,
+    fog: false,
     blending: THREE.AdditiveBlending
   });
   const coronaSprite = new THREE.Sprite(coronaMat);
@@ -70,17 +76,18 @@ export function createInteractiveSun({
     map: coronaTex,
     color: 0xffb732,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.45,
     depthWrite: false,
+    fog: false,
     blending: THREE.AdditiveBlending
   });
   const outerGlowSprite = new THREE.Sprite(outerGlowMat);
-  outerGlowSprite.scale.set(20.0, 20.0, 1);
+  outerGlowSprite.scale.set(18.0, 18.0, 1);
   sunMesh.add(outerGlowSprite);
 
   // Larger invisible hit sphere for easy mouse grabbing
   const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(4.0, 16, 16),
+    new THREE.SphereGeometry(4.5, 16, 16),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   sunMesh.add(hitMesh);
@@ -210,7 +217,7 @@ export function createInteractiveSun({
       isHovered = nextHover;
       domElement.style.cursor = isHovered ? 'grab' : '';
       const s = isHovered ? 12.6 : 10.5;
-      const os = isHovered ? 23.5 : 20.0;
+      const os = isHovered ? 21.0 : 18.0;
       coronaSprite.scale.set(s, s, 1);
       outerGlowSprite.scale.set(os, os, 1);
     }
@@ -259,15 +266,17 @@ export function createInteractiveSun({
     const pos = dir.clone().multiplyScalar(SKY_RADIUS).add(DOME_CENTER);
     sunMesh.position.copy(pos);
 
-    const aboveHorizon = solarPos.alphaSDeg > -3;
+    const aboveHorizon = solarPos.alphaSDeg > -2.5;
     sunMesh.visible = aboveHorizon;
 
+    const horizonFade = Math.max(0, Math.min(1, (solarPos.alphaSDeg + 2.5) / 4.0));
     const elevFactor = Math.max(0, Math.min(1, solarPos.alphaSDeg / 45));
     const cloudFade = 1 - cloudiness * 0.55;
-    sunMat.color.setHSL(0.11 + elevFactor * 0.03, 0.95, 0.75 + elevFactor * 0.22);
-    coronaMat.opacity = (0.55 + elevFactor * 0.45) * cloudFade;
-    outerGlowMat.opacity = (0.32 + elevFactor * 0.35) * cloudFade;
-    arcMat.opacity = aboveHorizon ? 0.74 * (1 - cloudiness * 0.4) : 0.22;
+    const hdrGain = Math.min(6.0, (0.4 + horizonFade * (2.2 + elevFactor * 3.4)) * cloudFade);
+    sunMat.color.setRGB(hdrGain, hdrGain * (0.76 + elevFactor * 0.18), hdrGain * (0.38 + elevFactor * 0.36));
+    coronaMat.opacity = (0.55 + elevFactor * 0.35) * cloudFade * horizonFade;
+    outerGlowMat.opacity = (0.30 + elevFactor * 0.30) * cloudFade * horizonFade;
+    arcMat.opacity = aboveHorizon ? 0.78 * (1 - cloudiness * 0.4) : 0.22;
   }
 
   return {

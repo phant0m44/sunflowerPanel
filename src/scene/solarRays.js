@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { degToRad } from '../physics/solarMath.js';
 
 const UP_VEC = new THREE.Vector3(0, 1, 0);
+const PIVOT_Y = 1.9734;
+const GLASS_OFFSET = 0.185;
 
 function createAngleLabelSprite() {
   const canvas = document.createElement('canvas');
@@ -73,6 +75,24 @@ function createArrow(colorHex, length = 2.1, headLen = 0.28, headRad = 0.085) {
   return { group, mat };
 }
 
+function createGlowSpotTexture() {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const half = size / 2;
+  const grad = ctx.createRadialGradient(half, half, 2, half, half, half);
+  grad.addColorStop(0.0, 'rgba(255, 248, 196, 0.9)');
+  grad.addColorStop(0.45, 'rgba(253, 224, 71, 0.35)');
+  grad.addColorStop(1.0, 'rgba(251, 191, 36, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createSolarRays() {
   const group = new THREE.Group();
   group.name = 'Solar_Rays_System';
@@ -80,26 +100,62 @@ export function createSolarRays() {
   const raysGroup = new THREE.Group();
   group.add(raysGroup);
 
-  const shaftGeo = new THREE.CylinderGeometry(0.02, 0.02, 7.6, 8);
-  shaftGeo.translate(0, 3.8, 0);
-  const headGeo = new THREE.ConeGeometry(0.09, 0.34, 10);
-  headGeo.rotateX(Math.PI);
-  headGeo.translate(0, 0.17, 0);
-  const pulseGeo = new THREE.CylinderGeometry(0.042, 0.042, 1.35, 8);
+  const RAY_LEN = 8.2;
+  const beamGeo = new THREE.CylinderGeometry(0.11, 0.14, RAY_LEN, 12, 1, true);
+  beamGeo.translate(0, RAY_LEN / 2, 0);
 
-  const rayShaftMat = new THREE.MeshBasicMaterial({
-    color: 0xfbbf24,
+  const beamUniforms = {
+    uTime: { value: 0 },
+    uStrength: { value: 1.0 }
+  };
+
+  const beamMat = new THREE.ShaderMaterial({
+    uniforms: beamUniforms,
     transparent: true,
-    opacity: 0.36,
     blending: THREE.AdditiveBlending,
-    depthWrite: false
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = -mvPos.xyz;
+        vNormalView = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uStrength;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 n = normalize(vNormalView);
+        vec3 v = normalize(vViewPos);
+        float edgeSoft = pow(max(0.0001, abs(dot(n, v))), 1.75);
+        float topFade = smoothstep(1.0, 0.58, vUv.y);
+        float bottomFade = smoothstep(0.0, 0.06, vUv.y);
+        float pulse = 0.55 + 0.45 * sin(vUv.y * 14.0 + uTime * 4.5);
+        float impactGlow = exp(-vUv.y * 10.0) * 0.55;
+        float alpha = edgeSoft * topFade * bottomFade * (0.28 * pulse + impactGlow) * uStrength;
+        vec3 col = mix(vec3(1.0, 0.78, 0.24), vec3(1.0, 0.97, 0.78), pulse * 0.6 + impactGlow);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
   });
-  const rayPulseMat = new THREE.MeshBasicMaterial({
-    color: 0xfef9c3,
+
+  const spotGeo = new THREE.PlaneGeometry(0.65, 0.65);
+  const spotMat = new THREE.MeshBasicMaterial({
+    map: createGlowSpotTexture(),
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.6,
     blending: THREE.AdditiveBlending,
-    depthWrite: false
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
 
   let rayItems = [];
@@ -116,38 +172,26 @@ export function createSolarRays() {
 
     const offsets = positions.length <= 4
       ? [
-          [-1.3, -0.7], [0, -0.7], [1.3, -0.7],
-          [-1.3, 0.7], [0, 0.7], [1.3, 0.7]
+          [-1.85, -0.85], [0, -0.85], [1.85, -0.85],
+          [-1.85, 0.85], [0, 0.85], [1.85, 0.85]
         ]
       : [
-          [-1.2, -0.4], [0, 0.5], [1.2, -0.4]
+          [-1.6, -0.6], [0, 0.6], [1.6, -0.6]
         ];
 
-    let idx = 0;
     for (const p of positions) {
-      for (const [ox, oz] of offsets) {
-        const holder = new THREE.Group();
-        holder.position.set(p.x + ox, 2.05, p.z + oz);
-
-        const shaft = new THREE.Mesh(shaftGeo, rayShaftMat);
-        const head = new THREE.Mesh(headGeo, rayShaftMat);
-        const pulse = new THREE.Mesh(pulseGeo, rayPulseMat);
-        holder.add(shaft, head, pulse);
-        raysGroup.add(holder);
-
-        rayItems.push({
-          holder,
-          pulse,
-          phase: (idx * 0.23) % 1
-        });
-        idx += 1;
+      for (const [su, sv] of offsets) {
+        const beam = new THREE.Mesh(beamGeo, beamMat);
+        const spot = new THREE.Mesh(spotGeo, spotMat);
+        raysGroup.add(beam, spot);
+        rayItems.push({ baseX: p.x, baseZ: p.z, su, sv, beam, spot });
       }
     }
   }
 
   // Central panel normal vector (n), sun vector (s), and theta sector arc
   const diagGroup = new THREE.Group();
-  diagGroup.position.set(0, 2.05, 0);
+  diagGroup.position.set(0, PIVOT_Y, 0);
   group.add(diagGroup);
 
   const normalArrow = createArrow(0x38bdf8, 2.15);
@@ -190,9 +234,13 @@ export function createSolarRays() {
   diagGroup.add(angleLabel.sprite);
 
   const panelNormal = new THREE.Vector3();
-  const quatTmp = new THREE.Quaternion();
+  const panelU = new THREE.Vector3();
+  const panelV = new THREE.Vector3();
+  const quatRay = new THREE.Quaternion();
+  const quatSpot = new THREE.Quaternion();
   const arcVec = new THREE.Vector3();
   const midVec = new THREE.Vector3();
+  const PLANE_UP = new THREE.Vector3(0, 0, 1);
 
   rebuildForPanels([{ x: 0, z: 0 }]);
 
@@ -209,42 +257,66 @@ export function createSolarRays() {
       cosTheta,
       cloudiness
     }) {
-      const visible = Boolean(enabled && solarPos.isDaylight && solarPos.alphaSDeg > 1.0);
-      group.visible = visible;
-      if (!visible) return;
-
-      const elevFade = Math.min(1, Math.max(0.18, (solarPos.alphaSDeg - 1) / 16));
-      const cloudFade = 1 - 0.76 * Math.min(1, Math.max(0, cloudiness));
-      const strength = elevFade * cloudFade;
-
-      rayShaftMat.opacity = 0.36 * strength;
-      rayPulseMat.opacity = 0.78 * strength;
-
-      quatTmp.setFromUnitVectors(UP_VEC, sunDir);
-      for (let i = 0; i < rayItems.length; i += 1) {
-        const item = rayItems[i];
-        item.holder.quaternion.copy(quatTmp);
-        const t = (elapsed * 0.75 + item.phase) % 1;
-        item.pulse.position.y = 7.1 * (1 - t) + 0.5;
-      }
-
-      // Compute panel normal matching geographic world axes: +X East, +Y Up, +Z South
       const beta = degToRad(panelTiltDeg);
       const gamma = degToRad(panelAzimuthDeg);
+
       panelNormal.set(
         -Math.sin(beta) * Math.sin(gamma),
         Math.cos(beta),
         Math.sin(beta) * Math.cos(gamma)
       ).normalize();
 
-      diagGroup.position.set(0, 1.98, 0).addScaledVector(panelNormal, 0.14);
+      const frontDot = panelNormal.dot(sunDir);
+      const visible = Boolean(
+        enabled && solarPos.isDaylight && solarPos.alphaSDeg > 1.0 && frontDot > 0.03
+      );
+      group.visible = visible;
+      if (!visible) return;
+
+      const elevFade = Math.min(1, Math.max(0.18, (solarPos.alphaSDeg - 1) / 16));
+      const cloudFade = 1 - 0.76 * Math.min(1, Math.max(0, cloudiness));
+      const frontFade = Math.min(1, (frontDot - 0.03) / 0.15);
+      const strength = elevFade * cloudFade * frontFade;
+
+      beamUniforms.uTime.value = elapsed;
+      beamUniforms.uStrength.value = strength;
+      spotMat.opacity = 0.65 * strength;
+
+      // Tangent basis of the panel glass plane
+      panelU.set(Math.cos(gamma), 0, Math.sin(gamma)).normalize();
+      panelV.set(
+        Math.cos(beta) * Math.sin(gamma),
+        Math.sin(beta),
+        -Math.cos(beta) * Math.cos(gamma)
+      ).normalize();
+
+      quatRay.setFromUnitVectors(UP_VEC, sunDir);
+      quatSpot.setFromUnitVectors(PLANE_UP, panelNormal);
+
+      for (let i = 0; i < rayItems.length; i += 1) {
+        const item = rayItems[i];
+        const hx = item.baseX + panelNormal.x * GLASS_OFFSET + panelU.x * item.su + panelV.x * item.sv;
+        const hy = PIVOT_Y + panelNormal.y * GLASS_OFFSET + panelU.y * item.su + panelV.y * item.sv;
+        const hz = item.baseZ + panelNormal.z * GLASS_OFFSET + panelU.z * item.su + panelV.z * item.sv;
+
+        item.beam.position.set(hx, hy, hz);
+        item.beam.quaternion.copy(quatRay);
+
+        item.spot.position.set(
+          hx + panelNormal.x * 0.012,
+          hy + panelNormal.y * 0.012,
+          hz + panelNormal.z * 0.012
+        );
+        item.spot.quaternion.copy(quatSpot);
+      }
+
+      diagGroup.position.set(0, PIVOT_Y, 0).addScaledVector(panelNormal, GLASS_OFFSET + 0.02);
 
       normalArrow.group.quaternion.setFromUnitVectors(UP_VEC, panelNormal);
       sunArrow.group.quaternion.setFromUnitVectors(UP_VEC, sunDir);
 
-      const clampedCos = Math.max(-1, Math.min(1, panelNormal.dot(sunDir)));
-      const thetaRad = Math.acos(clampedCos);
-      const thetaDeg = (thetaRad * 180) / Math.PI;
+      const clampedCos = Math.max(-1, Math.min(1, frontDot));
+      const thetaDeg = (Math.acos(clampedCos) * 180) / Math.PI;
       const displayCos = Math.max(0, cosTheta);
 
       const showArc = thetaDeg > 1.0 && thetaDeg < 178.0;
