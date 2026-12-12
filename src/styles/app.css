@@ -699,6 +699,60 @@ input:focus-visible {
   margin-top: 2px;
 }
 
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+}
+
+.m3-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 2px solid var(--md-sys-color-outline);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--md-sys-duration-short) var(--md-sys-motion-standard),
+              border-color var(--md-sys-duration-short) var(--md-sys-motion-standard);
+}
+
+.m3-switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--md-sys-color-outline);
+  transition: transform var(--md-sys-duration-short) var(--md-sys-motion-spring),
+              background-color var(--md-sys-duration-short) var(--md-sys-motion-standard);
+}
+
+.m3-switch:checked {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+
+.m3-switch:checked::after {
+  transform: translateX(22px);
+  background: var(--md-sys-color-on-primary);
+}
+
 /* Responsive Adaptive Bottom Sheet on Narrow Viewports */
 @media (max-width: 920px) {
   .app-shell {

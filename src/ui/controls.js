@@ -49,6 +49,8 @@ export function bindUIControls(state, handlers) {
     btnSnowSheet: document.getElementById('btn-snow-sheet'),
     btnCompareTracking: document.getElementById('btn-compare-tracking'),
     btnCompareToolbar: document.getElementById('btn-compare-toolbar'),
+    btnRaysToolbar: document.getElementById('btn-rays-toolbar'),
+    toggleSolarRays: document.getElementById('toggle-solar-rays'),
     compareTrackingLabel: document.getElementById('compare-tracking-label'),
 
     sliderLat: document.getElementById('slider-lat'),
@@ -70,6 +72,8 @@ export function bindUIControls(state, handlers) {
     valAlbedo: document.getElementById('val-albedo'),
     sliderEta: document.getElementById('slider-eta'),
     valEta: document.getElementById('val-eta'),
+    sliderPanelCount: document.getElementById('slider-panel-count'),
+    valPanelCount: document.getElementById('val-panel-count'),
     sliderArea: document.getElementById('slider-area'),
     valArea: document.getElementById('val-area'),
 
@@ -150,6 +154,27 @@ export function bindUIControls(state, handlers) {
   els.btnStormSheet.addEventListener('click', () => toggleProtection('storm'));
   els.btnSnowToolbar.addEventListener('click', () => toggleProtection('snow'));
   els.btnSnowSheet.addEventListener('click', () => toggleProtection('snow'));
+
+  // Solar rays toggle (sidebar switch + floating toolbar button)
+  const setRays = (next) => {
+    state.showSolarRays = Boolean(next);
+    syncControls();
+  };
+  els.toggleSolarRays.addEventListener('change', () => setRays(els.toggleSolarRays.checked));
+  els.btnRaysToolbar.addEventListener('click', () => setRays(!state.showSolarRays));
+
+  // Panel count presets & slider
+  document.querySelectorAll('.count-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.panelCount = Number(btn.dataset.count);
+      handlers.onStateChange?.('field');
+    });
+  });
+
+  els.sliderPanelCount.addEventListener('input', () => {
+    state.panelCount = Number(els.sliderPanelCount.value);
+    handlers.onStateChange?.('field');
+  });
 
   // Cities
   document.querySelectorAll('.city-chip').forEach((btn) => {
@@ -279,6 +304,10 @@ export function bindUIControls(state, handlers) {
     setPressedGroup('.season-btn', 'season', state.seasonId || '');
     setPressedGroup('.mode-btn', 'mode', state.mode);
     setPressedGroup('.seasonal-n-btn', 'n', state.seasonalN);
+    setPressedGroup('.count-chip', 'count', state.panelCount);
+
+    els.toggleSolarRays.checked = state.showSolarRays;
+    els.btnRaysToolbar.setAttribute('aria-pressed', state.showSolarRays ? 'true' : 'false');
 
     const isComparing = state.mode === 'two_axis';
     els.btnCompareTracking.setAttribute('aria-pressed', isComparing ? 'true' : 'false');
@@ -347,6 +376,10 @@ export function bindUIControls(state, handlers) {
 
     els.sliderEta.value = state.etaSTC * 100;
     els.valEta.textContent = `${(state.etaSTC * 100).toFixed(1)}%`;
+
+    els.sliderPanelCount.value = state.panelCount;
+    const totalArea = state.area * state.panelCount;
+    els.valPanelCount.textContent = `${state.panelCount} шт · ${totalArea.toFixed(1)} м²`;
 
     els.sliderArea.value = state.area;
     els.valArea.textContent = `${state.area.toFixed(1)} м²`;

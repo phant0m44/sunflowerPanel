@@ -95,6 +95,16 @@
           </button>
 
           <button
+            id="btn-rays-toolbar"
+            class="btn-tonal"
+            type="button"
+            aria-pressed="true"
+            title="Показати або приховати сонячні промені"
+          >
+            <span>Промені</span>
+          </button>
+
+          <button
             id="btn-focus-electronics"
             class="btn-tonal"
             type="button"
@@ -196,11 +206,31 @@
                 <span id="meta-sun-az">Азимут: 0.0°</span>
               </div>
             </div>
+
+            <label class="switch-row" for="toggle-solar-rays">
+              <span>Сонячні промені та кут θ</span>
+              <input id="toggle-solar-rays" class="m3-switch" type="checkbox" checked />
+            </label>
           </section>
 
-          <!-- Б. Середовище та ККД панелі -->
+          <!-- Б. Середовище та поле панелей -->
           <section class="panel-section" aria-labelledby="sec-env-title">
-            <h3 id="sec-env-title" class="section-heading">Б. Середовище та ККД панелі</h3>
+            <h3 id="sec-env-title" class="section-heading">Б. Середовище та поле панелей</h3>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label for="slider-panel-count">Кількість установок</label>
+                <span id="val-panel-count" class="slider-value-pill">1 шт · 10.0 м²</span>
+              </div>
+              <div class="chip-row" role="group" aria-label="Швидкий вибір кількості установок">
+                <button class="m3-chip count-chip" type="button" data-count="1" aria-pressed="true">1</button>
+                <button class="m3-chip count-chip" type="button" data-count="2" aria-pressed="false">2</button>
+                <button class="m3-chip count-chip" type="button" data-count="4" aria-pressed="false">4</button>
+                <button class="m3-chip count-chip" type="button" data-count="6" aria-pressed="false">6</button>
+                <button class="m3-chip count-chip" type="button" data-count="9" aria-pressed="false">9</button>
+              </div>
+              <input id="slider-panel-count" class="m3-slider" type="range" min="1" max="12" step="1" value="1" />
+            </div>
 
             <div class="slider-field">
               <div class="slider-label-row">
@@ -236,7 +266,7 @@
 
             <div class="slider-field">
               <div class="slider-label-row">
-                <label for="slider-area">Площа панелей (A)</label>
+                <label for="slider-area">Площа 1 установки (A1)</label>
                 <span id="val-area" class="slider-value-pill">10.0 м²</span>
               </div>
               <input id="slider-area" class="m3-slider" type="range" min="1" max="20" step="0.5" value="10" />

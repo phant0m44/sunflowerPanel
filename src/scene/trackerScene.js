@@ -1,26 +1,27 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { degToRad } from '../physics/solarMath.js';
 import { createGrassField } from './grassField.js';
 import { createElectronicsStand } from './electronicsStand.js';
 import { createInteractiveSun, sunDirectionFromAngles } from './interactiveSun.js';
+import { createSolarRays } from './solarRays.js';
 
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const GROUND_SHIFT_Y = 1.32;
 const MAST_LIFT_Y = 0.55;
 const PANEL_REST_TILT_DEG = 20.0;
+const FIELD_STEP_X = 7.4;
+const FIELD_STEP_Z = 8.4;
 
 const OVERVIEW_CAM = {
-  position: new THREE.Vector3(7.4, 4.3, 7.8),
-  target: new THREE.Vector3(0.9, 1.35, 0.35)
+  position: new THREE.Vector3(8.0, 4.6, 8.6),
+  target: new THREE.Vector3(0.8, 1.35, 0.3)
 };
 
 function shortestAngleDeltaDeg(fromDeg, toDeg) {
-  let diff = ((toDeg - fromDeg + 540) % 360) - 180;
-  return diff;
+  return ((toDeg - fromDeg + 540) % 360) - 180;
 }
 
 function createCompassSprite(text, bgColor = 'rgba(20, 24, 32, 0.78)') {
@@ -51,6 +52,27 @@ function createCompassSprite(text, bgColor = 'rgba(20, 24, 32, 0.78)') {
   return sprite;
 }
 
+function computeFieldPositions(count) {
+  const n = Math.max(1, Math.min(12, Math.round(count)));
+  let cols = 1;
+  if (n === 2) cols = 2;
+  else if (n === 3) cols = 3;
+  else if (n === 4) cols = 2;
+  else if (n <= 9) cols = 3;
+  else cols = 4;
+
+  const positions = [];
+  for (let i = 0; i < n; i += 1) {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    positions.push({
+      x: -col * FIELD_STEP_X,
+      z: -row * FIELD_STEP_Z
+    });
+  }
+  return positions;
+}
+
 export function createTrackerScene({
   canvas,
   onDragSolarTime,
@@ -64,15 +86,16 @@ export function createTrackerScene({
     powerPreference: 'high-performance'
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xcbd5e1, 0.0085);
+  scene.fog = new THREE.Fog(0xc6d8ec, 42, 145);
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 160);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
   camera.position.copy(OVERVIEW_CAM.position);
 
   const controls = new OrbitControls(camera, canvas);
@@ -81,36 +104,63 @@ export function createTrackerScene({
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2 - 0.025;
   controls.minDistance = 0.65;
-  controls.maxDistance = 32;
+  controls.maxDistance = 68;
   controls.update();
 
-  // PMREM environment for metallic PBR reflections
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.72;
-
-  // Procedural Sky
+  // Main physical Sky + offscreen Sky for PMREMGenerator environment baking
   const sky = new Sky();
-  sky.scale.setScalar(120);
+  sky.scale.setScalar(450);
   scene.add(sky);
   const skyUniforms = sky.material.uniforms;
-  skyUniforms.turbidity.value = 4.0;
-  skyUniforms.rayleigh.value = 1.6;
-  skyUniforms.mieCoefficient.value = 0.005;
-  skyUniforms.mieDirectionalG.value = 0.82;
+
+  const envScene = new THREE.Scene();
+  const envSky = new Sky();
+  envSky.scale.setScalar(100);
+  envScene.add(envSky);
+  const envSkyUniforms = envSky.material.uniforms;
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  let envRT = null;
+  let lastEnvAlpha = -999;
+  let lastEnvGamma = -999;
+  let lastEnvCloud = -1;
+  let lastEnvBakeTime = -1;
+
+  // Subtle night starfield
+  const starCount = 460;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i += 1) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(0.08 + Math.random() * 0.92);
+    const r = 220;
+    starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    starPos[i * 3 + 1] = r * Math.cos(phi);
+    starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({
+    color: 0xe2e8f0,
+    size: 1.4,
+    sizeAttenuation: false,
+    transparent: true,
+    opacity: 0.0,
+    depthWrite: false
+  });
+  scene.add(new THREE.Points(starGeo, starMat));
 
   // Sun DirectionalLight + HemisphereLight
   const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.8);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 1;
-  sunLight.shadow.camera.far = 65;
-  sunLight.shadow.camera.left = -9.5;
-  sunLight.shadow.camera.right = 9.5;
-  sunLight.shadow.camera.top = 9.5;
-  sunLight.shadow.camera.bottom = -9.5;
-  sunLight.shadow.bias = -0.0005;
+  sunLight.shadow.camera.far = 95;
+  sunLight.shadow.camera.left = -10;
+  sunLight.shadow.camera.right = 10;
+  sunLight.shadow.camera.top = 10;
+  sunLight.shadow.camera.bottom = -10;
+  sunLight.shadow.bias = -0.00045;
   sunLight.shadow.normalBias = 0.02;
   scene.add(sunLight);
   scene.add(sunLight.target);
@@ -118,20 +168,20 @@ export function createTrackerScene({
   const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x3f6212, 0.65);
   scene.add(hemiLight);
 
-  // Extended meadow ground plane surrounding Ground_Grass
-  const meadowGeo = new THREE.CircleGeometry(55, 64);
+  // Seamless PBR ground circle (receives Grass005 maps from panel.glb once loaded)
+  const meadowGeo = new THREE.CircleGeometry(150, 72);
   meadowGeo.rotateX(-Math.PI / 2);
   const meadowMat = new THREE.MeshStandardMaterial({
-    color: 0x3b5820,
-    roughness: 0.95,
+    color: 0x527332,
+    roughness: 0.92,
     metalness: 0.0
   });
   const meadowMesh = new THREE.Mesh(meadowGeo, meadowMat);
-  meadowMesh.position.y = -0.006;
+  meadowMesh.position.y = 0.0;
   meadowMesh.receiveShadow = true;
   scene.add(meadowMesh);
 
-  // Subtle compass ring around concrete pad
+  // Subtle compass ring around central concrete pad
   const compassRing = new THREE.Mesh(
     new THREE.RingGeometry(2.58, 2.63, 72),
     new THREE.MeshBasicMaterial({
@@ -159,7 +209,7 @@ export function createTrackerScene({
 
   // Volumetric 3D Grass
   const grassField = createGrassField({
-    count: 9500,
+    count: 11000,
     standPos: { x: 4.45, z: 1.55 }
   });
   scene.add(grassField.mesh);
@@ -181,21 +231,27 @@ export function createTrackerScene({
   });
   scene.add(interactiveSun.group);
 
-  // Tracker Rig State
-  let azimuthHead = null;
-  let tiltPanels = null;
-  let tiltGear = null;
-  let qInitAz = new THREE.Quaternion();
-  const qYaw = new THREE.Quaternion();
-  let groundGrassMat = null;
+  // Interactive Solar Rays + Normal/Theta diagram
+  const solarRays = createSolarRays();
+  scene.add(solarRays.group);
 
+  // Multi-panel field group & clone rigs
+  const panelFieldGroup = new THREE.Group();
+  panelFieldGroup.name = 'Panel_Field_Group';
+  scene.add(panelFieldGroup);
+
+  let trackerTemplate = null;
+  let panelRigs = [];
+  let requestedPanelCount = 1;
+  let fieldCenter = new THREE.Vector3(0, 1.2, 0);
+
+  const qYaw = new THREE.Quaternion();
   let currentAzimuthDeg = 0;
   let currentTiltDeg = 20;
   let targetAzimuthDeg = 0;
   let targetTiltDeg = 20;
   let actuatorSpeedDegPerSec = 24;
 
-  // Camera transition state
   let camAnim = null;
   let focusMode = 'tracker';
 
@@ -214,16 +270,97 @@ export function createTrackerScene({
   }
 
   function applyTrackerKinematics(azDeg, tiltDeg) {
-    if (!azimuthHead || !tiltPanels || !tiltGear) return;
+    if (panelRigs.length === 0) return;
 
     const gammaRad = degToRad(azDeg);
     const yaw = -Math.PI / 2 - gammaRad;
     qYaw.setFromAxisAngle(WORLD_UP, yaw);
-    azimuthHead.quaternion.copy(qYaw).multiply(qInitAz);
-
     const tiltDeltaRad = degToRad(PANEL_REST_TILT_DEG - tiltDeg);
-    tiltPanels.rotation.y = tiltDeltaRad;
-    tiltGear.rotation.y = -tiltDeltaRad;
+
+    for (let i = 0; i < panelRigs.length; i += 1) {
+      const rig = panelRigs[i];
+      if (rig.azimuthHead) {
+        rig.azimuthHead.quaternion.copy(qYaw).multiply(rig.qInitAz);
+      }
+      if (rig.tiltPanels) {
+        rig.tiltPanels.rotation.y = tiltDeltaRad;
+      }
+      if (rig.tiltGear) {
+        rig.tiltGear.rotation.y = -tiltDeltaRad;
+      }
+    }
+  }
+
+  function updateShadowBounds(positions) {
+    let minX = 0;
+    let maxX = 5;
+    let minZ = -4;
+    let maxZ = 4;
+    let cx = 0;
+    let cz = 0;
+    for (const p of positions) {
+      minX = Math.min(minX, p.x - 4.5);
+      maxX = Math.max(maxX, p.x + 5.0);
+      minZ = Math.min(minZ, p.z - 4.5);
+      maxZ = Math.max(maxZ, p.z + 4.5);
+      cx += p.x;
+      cz += p.z;
+    }
+    cx /= positions.length;
+    cz /= positions.length;
+    fieldCenter.set(cx, 1.2, cz);
+
+    const halfSpan = Math.max(10, Math.max(maxX - minX, maxZ - minZ) * 0.62);
+    sunLight.shadow.camera.left = -halfSpan;
+    sunLight.shadow.camera.right = halfSpan;
+    sunLight.shadow.camera.top = halfSpan;
+    sunLight.shadow.camera.bottom = -halfSpan;
+    sunLight.shadow.camera.updateProjectionMatrix();
+    sunLight.target.position.copy(fieldCenter);
+    sunLight.target.updateMatrixWorld();
+  }
+
+  function rebuildPanelField(count) {
+    requestedPanelCount = Math.max(1, Math.min(12, Math.round(count)));
+    const positions = computeFieldPositions(requestedPanelCount);
+
+    grassField.setExclusions(positions);
+    solarRays.rebuildForPanels(positions);
+    updateShadowBounds(positions);
+
+    if (!trackerTemplate) return;
+
+    while (panelFieldGroup.children.length > 0) {
+      panelFieldGroup.remove(panelFieldGroup.children[0]);
+    }
+    panelRigs = [];
+
+    for (const pos of positions) {
+      const clone = trackerTemplate.clone(true);
+      clone.position.set(pos.x, 0, pos.z);
+      panelFieldGroup.add(clone);
+
+      const azimuthHead = clone.getObjectByName('Azimuth_Head');
+      const tiltPanels = clone.getObjectByName('Tilt_Panels');
+      const tiltGear = clone.getObjectByName('Tilt_Gear');
+      const qInitAz = azimuthHead ? azimuthHead.quaternion.clone() : new THREE.Quaternion();
+
+      panelRigs.push({ azimuthHead, tiltPanels, tiltGear, qInitAz });
+    }
+
+    applyTrackerKinematics(currentAzimuthDeg, currentTiltDeg);
+  }
+
+  function repeatTextureForMeadow(tex, isSRGB = false) {
+    if (!tex) return null;
+    const cloned = tex.clone();
+    cloned.wrapS = THREE.RepeatWrapping;
+    cloned.wrapT = THREE.RepeatWrapping;
+    cloned.repeat.set(38, 38);
+    cloned.anisotropy = 8;
+    if (isSRGB) cloned.colorSpace = THREE.SRGBColorSpace;
+    cloned.needsUpdate = true;
+    return cloned;
   }
 
   // Load panel.glb
@@ -235,20 +372,36 @@ export function createTrackerScene({
       modelRoot.position.y += GROUND_SHIFT_Y;
 
       let basePoleMat = null;
+      let grassObj = null;
 
       modelRoot.traverse((obj) => {
         if (obj.isMesh) {
           const isGrass = obj.name === 'Ground_Grass' || obj.parent?.name === 'Ground_Grass';
-          obj.castShadow = !isGrass;
-          obj.receiveShadow = true;
-          if (isGrass && obj.material) {
-            groundGrassMat = obj.material;
+          if (isGrass) {
+            grassObj = obj;
+          } else {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
           }
           if (obj.name === 'Base_Pole' && obj.material) {
             basePoleMat = obj.material;
           }
         }
       });
+
+      // Apply Ground_Grass PBR textures seamlessly to the large meadow plane and remove square patch
+      if (grassObj && grassObj.material) {
+        const gMat = grassObj.material;
+        if (gMat.map) meadowMat.map = repeatTextureForMeadow(gMat.map, true);
+        if (gMat.normalMap) meadowMat.normalMap = repeatTextureForMeadow(gMat.normalMap, false);
+        if (gMat.roughnessMap) meadowMat.roughnessMap = repeatTextureForMeadow(gMat.roughnessMap, false);
+        meadowMat.color.setHex(0xffffff);
+        meadowMat.needsUpdate = true;
+        grassObj.visible = false;
+        if (grassObj.parent) {
+          grassObj.parent.remove(grassObj);
+        }
+      }
 
       // Lift all tracker mechanism root nodes so lower panel edge clears concrete at 85 deg
       for (const child of modelRoot.children) {
@@ -287,22 +440,17 @@ export function createTrackerScene({
         for (const bz of [-0.155, 0.155]) {
           const bolt = new THREE.Mesh(boltGeo, riserMat);
           bolt.position.set(bx, 0.155, bz);
+          bolt.castShadow = true;
           riserGroup.add(bolt);
         }
       }
-      scene.add(riserGroup);
 
-      scene.add(modelRoot);
+      const template = new THREE.Group();
+      template.add(modelRoot);
+      template.add(riserGroup);
+      trackerTemplate = template;
 
-      azimuthHead = modelRoot.getObjectByName('Azimuth_Head');
-      tiltPanels = modelRoot.getObjectByName('Tilt_Panels');
-      tiltGear = modelRoot.getObjectByName('Tilt_Gear');
-
-      if (azimuthHead) {
-        qInitAz.copy(azimuthHead.quaternion);
-      }
-
-      applyTrackerKinematics(currentAzimuthDeg, currentTiltDeg);
+      rebuildPanelField(requestedPanelCount);
       onModelLoaded?.();
     },
     undefined,
@@ -332,6 +480,11 @@ export function createTrackerScene({
   let elapsed = 0;
 
   return {
+    setPanelCount(count) {
+      if (count !== requestedPanelCount) {
+        rebuildPanelField(count);
+      }
+    },
     setTargets({ azimuthDeg, tiltDeg, speedDegPerSec }) {
       targetAzimuthDeg = azimuthDeg;
       targetTiltDeg = tiltDeg;
@@ -351,49 +504,92 @@ export function createTrackerScene({
       interactiveSun.updateSunPosition(solarPos, cloudiness);
 
       const sunDir = sunDirectionFromAngles(solarPos.alphaSDeg, solarPos.gammaSDeg);
+      const turbidity = 2.2 + cloudiness * 16.0;
+      const rayleigh = Math.max(0.45, 2.2 - cloudiness * 1.45);
+      const mieCoeff = 0.004 + cloudiness * 0.024;
+
       skyUniforms.sunPosition.value.copy(sunDir);
-      skyUniforms.turbidity.value = 2.5 + cloudiness * 16;
-      skyUniforms.rayleigh.value = Math.max(0.4, 2.2 - cloudiness * 1.4);
+      skyUniforms.turbidity.value = turbidity;
+      skyUniforms.rayleigh.value = rayleigh;
+      skyUniforms.mieCoefficient.value = mieCoeff;
+      skyUniforms.mieDirectionalG.value = 0.82;
+
+      envSkyUniforms.sunPosition.value.copy(sunDir);
+      envSkyUniforms.turbidity.value = turbidity;
+      envSkyUniforms.rayleigh.value = rayleigh;
+      envSkyUniforms.mieCoefficient.value = mieCoeff;
+      envSkyUniforms.mieDirectionalG.value = 0.82;
+
+      // Rebake PMREM environment from Sky when sun or clouds shift meaningfully
+      const angleDiff = Math.abs(solarPos.alphaSDeg - lastEnvAlpha) + Math.abs(solarPos.gammaSDeg - lastEnvGamma);
+      const cloudDiff = Math.abs(cloudiness - lastEnvCloud);
+      if (envRT === null || (elapsed - lastEnvBakeTime > 0.25 && (angleDiff > 1.8 || cloudDiff > 0.05))) {
+        const nextRT = pmrem.fromScene(envScene, 0.02);
+        scene.environment = nextRT.texture;
+        if (envRT) envRT.dispose();
+        envRT = nextRT;
+        lastEnvAlpha = solarPos.alphaSDeg;
+        lastEnvGamma = solarPos.gammaSDeg;
+        lastEnvCloud = cloudiness;
+        lastEnvBakeTime = elapsed;
+      }
 
       const elev = Math.max(0, solarPos.alphaSDeg);
       const dayFactor = Math.max(0, Math.min(1, (solarPos.alphaSDeg + 2) / 14));
       const clearFactor = 1 - cloudiness * 0.72;
 
+      scene.environmentIntensity = 0.28 + dayFactor * (0.68 - cloudiness * 0.2);
+      renderer.toneMappingExposure = 0.78 + dayFactor * 0.24;
+      starMat.opacity = Math.max(0, Math.min(0.85, (-solarPos.alphaSDeg - 1) / 8)) * (1 - cloudiness * 0.8);
+
       if (solarPos.alphaSDeg > -2) {
-        sunLight.position.copy(sunDir).multiplyScalar(28);
+        sunLight.position.copy(fieldCenter).addScaledVector(sunDir, 38);
         const warmth = Math.max(0, Math.min(1, elev / 30));
         sunLight.color.setHSL(0.08 + warmth * 0.04, 0.85 - warmth * 0.7, 0.65 + warmth * 0.32);
         sunLight.intensity = (0.3 + dayFactor * 2.8) * clearFactor;
       } else {
-        // Subtle moonlight at night so scene remains legible
-        sunLight.position.set(-12, 18, -10);
+        sunLight.position.set(fieldCenter.x - 14, 20, fieldCenter.z - 12);
         sunLight.color.setHex(0x64748b);
-        sunLight.intensity = 0.25;
+        sunLight.intensity = 0.28;
       }
 
       const snowMix = Math.max(0, Math.min(1, (albedo - 0.35) / 0.35));
       meadowMat.color.setRGB(
-        THREE.MathUtils.lerp(0.23, 0.78, snowMix),
-        THREE.MathUtils.lerp(0.35, 0.83, snowMix),
-        THREE.MathUtils.lerp(0.13, 0.88, snowMix)
+        THREE.MathUtils.lerp(1.0, 1.48, snowMix),
+        THREE.MathUtils.lerp(1.0, 1.54, snowMix),
+        THREE.MathUtils.lerp(1.0, 1.65, snowMix)
       );
-      if (groundGrassMat) {
-        groundGrassMat.color.setRGB(
-          THREE.MathUtils.lerp(1.0, 1.35, snowMix),
-          THREE.MathUtils.lerp(1.0, 1.42, snowMix),
-          THREE.MathUtils.lerp(1.0, 1.55, snowMix)
-        );
-      }
 
-      hemiLight.intensity = 0.22 + dayFactor * (0.55 - cloudiness * 0.18);
+      hemiLight.intensity = 0.24 + dayFactor * (0.58 - cloudiness * 0.16);
       hemiLight.groundColor.setRGB(
         THREE.MathUtils.lerp(0.22, 0.65, snowMix),
         THREE.MathUtils.lerp(0.34, 0.7, snowMix),
         THREE.MathUtils.lerp(0.12, 0.76, snowMix)
       );
 
-      const fogLuma = 0.06 + dayFactor * (0.72 - cloudiness * 0.22);
-      scene.fog.color.setRGB(fogLuma * 0.88, fogLuma * 0.94, fogLuma);
+      // Horizon fog color blended smoothly between night navy, warm dawn/sunset, and bright day sky
+      const sunsetFactor = Math.max(0, 1 - Math.abs(solarPos.alphaSDeg - 3) / 11) * (1 - cloudiness * 0.6);
+      const dayFogR = THREE.MathUtils.lerp(0.05, 0.74 - cloudiness * 0.15, dayFactor);
+      const dayFogG = THREE.MathUtils.lerp(0.07, 0.82 - cloudiness * 0.18, dayFactor);
+      const dayFogB = THREE.MathUtils.lerp(0.14, 0.90 - cloudiness * 0.16, dayFactor);
+      scene.fog.color.setRGB(
+        THREE.MathUtils.lerp(dayFogR, 0.88, sunsetFactor * 0.45),
+        THREE.MathUtils.lerp(dayFogG, 0.68, sunsetFactor * 0.45),
+        THREE.MathUtils.lerp(dayFogB, 0.56, sunsetFactor * 0.45)
+      );
+    },
+    updateSolarRays({ enabled, solarPos, panelTiltDeg, panelAzimuthDeg, cosTheta, cloudiness }) {
+      const sunDir = sunDirectionFromAngles(solarPos.alphaSDeg, solarPos.gammaSDeg);
+      solarRays.update({
+        enabled,
+        elapsed,
+        solarPos,
+        sunDir,
+        panelTiltDeg,
+        panelAzimuthDeg,
+        cosTheta,
+        cloudiness
+      });
     },
     updateOLED(telemetry) {
       stand.updateOLED(telemetry, elapsed);
@@ -405,7 +601,11 @@ export function createTrackerScene({
         startCameraTransition(pose.position, pose.target);
       } else {
         focusMode = 'tracker';
-        startCameraTransition(OVERVIEW_CAM.position, OVERVIEW_CAM.target);
+        const dist = Math.max(8.0, 7.6 + (requestedPanelCount - 1) * 1.15);
+        startCameraTransition(
+          new THREE.Vector3(fieldCenter.x + dist, 4.4 + requestedPanelCount * 0.25, fieldCenter.z + dist),
+          fieldCenter
+        );
       }
       return focusMode;
     },
@@ -416,7 +616,6 @@ export function createTrackerScene({
       const dt = Math.min(clock.getDelta(), 0.05);
       elapsed += dt;
 
-      // Smooth actuator interpolation
       const maxStep = actuatorSpeedDegPerSec * dt;
       const errAz = shortestAngleDeltaDeg(currentAzimuthDeg, targetAzimuthDeg);
       const errTilt = targetTiltDeg - currentTiltDeg;
@@ -461,6 +660,7 @@ export function createTrackerScene({
       resizeObserver.disconnect();
       interactiveSun.dispose();
       controls.dispose();
+      if (envRT) envRT.dispose();
       pmrem.dispose();
       renderer.dispose();
     }

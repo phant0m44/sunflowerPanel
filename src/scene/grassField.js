@@ -49,7 +49,7 @@ function distToSegmentSq(px, pz, ax, az, bx, bz) {
 }
 
 export function createGrassField({
-  count = 9500,
+  count = 11000,
   standPos = { x: 4.45, z: 1.55 }
 } = {}) {
   const geo = createBladeGeometry();
@@ -112,54 +112,75 @@ export function createGrassField({
   mesh.receiveShadow = true;
   mesh.castShadow = false;
 
-  const rand = mulberry32(421337);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
-  let placed = 0;
-  let attempts = 0;
 
-  while (placed < count && attempts < count * 8) {
-    attempts += 1;
-    const r = 1.85 + Math.sqrt(rand()) * 13.0;
-    const theta = rand() * Math.PI * 2;
-    const x = Math.cos(theta) * r;
-    const z = Math.sin(theta) * r;
+  function setExclusions(panelPositions = [{ x: 0, z: 0 }]) {
+    const panels = panelPositions && panelPositions.length > 0 ? panelPositions : [{ x: 0, z: 0 }];
 
-    // Exclude Concrete_Base (1.76m half-size + margin)
-    if (Math.abs(x) < 1.92 && Math.abs(z) < 1.92) continue;
+    let minX = -10;
+    let maxX = 10;
+    let minZ = -10;
+    let maxZ = 10;
+    for (const p of panels) {
+      minX = Math.min(minX, p.x - 8);
+      maxX = Math.max(maxX, p.x + 8);
+      minZ = Math.min(minZ, p.z - 8);
+      maxZ = Math.max(maxZ, p.z + 8);
+    }
 
-    // Exclude electronics stand concrete pad
-    if (Math.hypot(x - standPos.x, z - standPos.z) < 0.92) continue;
+    const rand = mulberry32(421337);
+    let placed = 0;
+    let attempts = 0;
 
-    // Exclude ground corrugated conduit corridor from concrete edge to stand
-    if (distToSegmentSq(x, z, 1.72, 0.56, standPos.x, standPos.z) < 0.055) continue;
+    while (placed < count && attempts < count * 8) {
+      attempts += 1;
+      const x = minX + rand() * (maxX - minX);
+      const z = minZ + rand() * (maxZ - minZ);
 
-    dummy.position.set(x, 0, z);
-    dummy.rotation.set(
-      (rand() - 0.5) * 0.18,
-      rand() * Math.PI * 2,
-      (rand() - 0.5) * 0.18
-    );
-    const scaleY = 0.65 + rand() * 0.85;
-    const scaleXZ = 0.8 + rand() * 0.55;
-    dummy.scale.set(scaleXZ, scaleY, scaleXZ);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(placed, dummy.matrix);
+      let excluded = false;
+      for (let i = 0; i < panels.length; i += 1) {
+        const p = panels[i];
+        if (Math.abs(x - p.x) < 1.94 && Math.abs(z - p.z) < 1.94) {
+          excluded = true;
+          break;
+        }
+      }
+      if (excluded) continue;
 
-    const gHue = 0.24 + (rand() - 0.5) * 0.05;
-    const gSat = 0.42 + rand() * 0.2;
-    const gLit = 0.36 + rand() * 0.16;
-    color.setHSL(gHue, gSat, gLit);
-    mesh.setColorAt(placed, color);
-    placed += 1;
+      if (Math.hypot(x - standPos.x, z - standPos.z) < 0.92) continue;
+      if (distToSegmentSq(x, z, 1.72, 0.56, standPos.x, standPos.z) < 0.055) continue;
+
+      dummy.position.set(x, 0, z);
+      dummy.rotation.set(
+        (rand() - 0.5) * 0.18,
+        rand() * Math.PI * 2,
+        (rand() - 0.5) * 0.18
+      );
+      const scaleY = 0.65 + rand() * 0.85;
+      const scaleXZ = 0.8 + rand() * 0.55;
+      dummy.scale.set(scaleXZ, scaleY, scaleXZ);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(placed, dummy.matrix);
+
+      const gHue = 0.24 + (rand() - 0.5) * 0.05;
+      const gSat = 0.42 + rand() * 0.2;
+      const gLit = 0.36 + rand() * 0.16;
+      color.setHSL(gHue, gSat, gLit);
+      mesh.setColorAt(placed, color);
+      placed += 1;
+    }
+
+    mesh.count = placed;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
-  mesh.count = placed;
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  setExclusions([{ x: 0, z: 0 }]);
 
   return {
     mesh,
+    setExclusions,
     update(elapsed, windStrength, albedo) {
       uniforms.uTime.value = elapsed;
       uniforms.uWindStrength.value = windStrength;

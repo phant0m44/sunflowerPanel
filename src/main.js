@@ -28,6 +28,8 @@ const state = {
   albedo: 0.20,
   etaSTC: 0.21,
   area: 10.0,
+  panelCount: 1,
+  showSolarRays: true,
 
   mode: 'seasonal',
   oneAxisType: 'azimuth',
@@ -74,10 +76,20 @@ const trackerScene = createTrackerScene({
   }
 });
 
+function effectiveState() {
+  return {
+    ...state,
+    N: state.dayOfYear,
+    area: state.area * state.panelCount,
+    motorPowerW: state.motorPowerW * state.panelCount
+  };
+}
+
 function recomputeDailyAndAnnual(updateAnnual = true) {
-  dailyMetricsCache = computeDailyMetrics({ ...state, N: state.dayOfYear });
+  const eff = effectiveState();
+  dailyMetricsCache = computeDailyMetrics(eff);
   if (updateAnnual) {
-    annualMetricsCache = computeAnnualComparison(state);
+    annualMetricsCache = computeAnnualComparison(eff);
     annualChart.render(annualMetricsCache, state.mode, state.seasonalN);
     ui?.updateComparisonSummary(annualMetricsCache);
   }
@@ -117,7 +129,10 @@ function recomputeAndApply() {
 ui = bindUIControls(state, {
   onStateChange(scope) {
     ui.syncControls();
-    if (scope === 'annual') {
+    if (scope === 'field') {
+      trackerScene.setPanelCount(state.panelCount);
+      recomputeDailyAndAnnual(true);
+    } else if (scope === 'annual') {
       recomputeDailyAndAnnual(true);
     } else if (scope === 'mech' || scope === 'env') {
       recomputeDailyAndAnnual(false);
@@ -175,19 +190,20 @@ function animate() {
   frame.grassField.update(frame.elapsed, windStrength, state.albedo);
 
   const solarPos = solarPosition(state.latDeg, state.dayOfYear, state.solarTime);
-  let activeMotorW = 0.02;
+  const totalMotorNominalW = state.motorPowerW * state.panelCount;
+  let activeMotorW = 0.02 * state.panelCount;
   let statusTag = 'SLEEP';
 
   if (state.mode === 'two_axis' && state.protection === 'none') {
     if (solarPos.isDaylight) {
-      activeMotorW = frame.isMotorMoving ? state.motorPowerW : state.motorPowerW * 0.65;
+      activeMotorW = frame.isMotorMoving ? totalMotorNominalW : totalMotorNominalW * 0.65;
       statusTag = 'TRACK';
     } else {
-      activeMotorW = 0.5;
+      activeMotorW = 0.5 * state.panelCount;
       statusTag = 'STBY';
     }
   } else if (frame.isMotorMoving) {
-    activeMotorW = state.motorPowerW;
+    activeMotorW = totalMotorNominalW;
     statusTag = 'MOVE';
   }
 
@@ -202,8 +218,17 @@ function animate() {
     ambientTemp: state.ambientTemp,
     albedo: state.albedo,
     etaSTC: state.etaSTC,
-    area: state.area,
+    area: state.area * state.panelCount,
     motorPowerW: activeMotorW
+  });
+
+  trackerScene.updateSolarRays({
+    enabled: state.showSolarRays,
+    solarPos,
+    panelTiltDeg: frame.currentTiltDeg,
+    panelAzimuthDeg: frame.currentAzimuthDeg,
+    cosTheta: inst.cosTheta,
+    cloudiness: state.cloudiness
   });
 
   // Update 12V 20Ah (256 Wh) battery telemetry
