@@ -229,6 +229,7 @@ export function createTrackerScene({
   canvas,
   onDragSolarTime,
   onDragStateChange,
+  onModelProgress,
   onModelLoaded,
   onModelError
 }) {
@@ -394,13 +395,14 @@ export function createTrackerScene({
   starPoints.renderOrder = -18;
   scene.add(starPoints);
 
-  // Cylindrical HDR Horizon Panorama (grasslands_sunset_4k.hdr)
+  // Cylindrical HDR Horizon Panorama (grasslands_sunset_1k.hdr), loaded after panel.glb
   const CYL_RADIUS = 135;
   const CYL_HEIGHT = 58;
   const HDR_CYL_YAW = -0.5996 * Math.PI * 2;
   let horizonCylinder = null;
   let hdrTexRef = null;
   let hdrReady = false;
+  let hdrStarted = false;
 
   const horizonUniforms = {
     uPanoramaMap: { value: null },
@@ -416,10 +418,13 @@ export function createTrackerScene({
     uCloudiness: { value: 0.1 }
   };
 
-  const rgbeLoader = new RGBELoader();
-  rgbeLoader.load(
-    '/grasslands_sunset_4k.hdr',
-    (hdrTex) => {
+  function loadHorizonHdr() {
+    if (hdrStarted) return;
+    hdrStarted = true;
+    const rgbeLoader = new RGBELoader();
+    rgbeLoader.load(
+      './grasslands_sunset_1k.hdr',
+      (hdrTex) => {
       hdrTex.mapping = THREE.EquirectangularReflectionMapping;
       hdrTex.wrapS = THREE.RepeatWrapping;
       hdrTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -512,7 +517,8 @@ export function createTrackerScene({
     (err) => {
       console.warn('HDR load fallback to procedural Sky:', err);
     }
-  );
+    );
+  }
 
   // Distant global Sun DirectionalLight (R=260m) with tight shadow frustum
   const sunLight = new THREE.DirectionalLight(0xfff4e0, 3.2);
@@ -924,10 +930,10 @@ export function createTrackerScene({
     }
   }
 
-  // Load panel.glb
+  // Load panel.glb first, then stream horizon HDRI
   const gltfLoader = new GLTFLoader();
   gltfLoader.load(
-    '/panel.glb',
+    './panel.glb',
     (gltf) => {
       const modelRoot = gltf.scene;
       modelRoot.position.y += GROUND_SHIFT_Y;
@@ -1023,11 +1029,16 @@ export function createTrackerScene({
 
       rebuildPanelField(requestedPanelCount);
       onModelLoaded?.();
+      loadHorizonHdr();
     },
-    undefined,
+    (xhr) => {
+      const pct = xhr.total ? Math.min(100, Math.round((xhr.loaded / xhr.total) * 100)) : null;
+      onModelProgress?.(pct);
+    },
     (err) => {
       console.error('Failed to load panel.glb:', err);
       onModelError?.(err);
+      loadHorizonHdr();
     }
   );
 

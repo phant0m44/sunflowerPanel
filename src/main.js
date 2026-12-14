@@ -63,6 +63,9 @@ const dailyPowerChart = createDailyPowerChart(document.getElementById('daily-pow
 
 let ui = null;
 
+const modelLoaderEl = document.getElementById('model-loader');
+const modelLoaderTextEl = document.getElementById('model-loader-text');
+
 const trackerScene = createTrackerScene({
   canvas: sceneCanvas,
   onDragSolarTime(newTime) {
@@ -75,6 +78,19 @@ const trackerScene = createTrackerScene({
     const hint = document.getElementById('sun-hint-pill');
     if (hint) {
       hint.style.opacity = isDragging ? '0.35' : '1';
+    }
+  },
+  onModelProgress(pct) {
+    if (modelLoaderTextEl && pct !== null) {
+      modelLoaderTextEl.textContent = `Завантаження 3D-моделі… ${pct}%`;
+    }
+  },
+  onModelLoaded() {
+    modelLoaderEl?.classList.add('is-hidden');
+  },
+  onModelError() {
+    if (modelLoaderTextEl) {
+      modelLoaderTextEl.textContent = 'Не вдалося завантажити 3D-модель (panel.glb)';
     }
   }
 });

@@ -193,7 +193,7 @@ export function createElectronicsStand({
   const loader = new THREE.TextureLoader();
 
   const addBoard = (texFile, x, y, w, h, thickness = 0.014, edgeColor = 0x16181c) => {
-    const tex = loader.load(`/textures/boards/${texFile}`);
+    const tex = loader.load(`./textures/boards/${texFile}`);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
 

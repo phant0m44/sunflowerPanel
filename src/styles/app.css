@@ -51,6 +51,53 @@ input:focus-visible {
   touch-action: none;
 }
 
+/* 3D Model Loading Indicator */
+.model-loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: color-mix(in oklch, var(--md-sys-color-surface-container-low) 94%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  box-shadow: var(--md-sys-shadow-level-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  pointer-events: none;
+  transition: opacity var(--md-sys-duration-medium) var(--md-sys-motion-standard),
+              visibility 0s linear 0s;
+}
+
+.model-loader.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--md-sys-duration-medium) var(--md-sys-motion-standard),
+              visibility 0s linear var(--md-sys-duration-medium);
+}
+
+.loader-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid var(--md-sys-color-primary-container);
+  border-top-color: var(--md-sys-color-primary);
+  animation: sfp-spin 0.85s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes sfp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Top Floating Status Pill Bar */
 .top-status-bar {
   position: absolute;

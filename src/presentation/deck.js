@@ -77,6 +77,7 @@ export function initDeck({ onEnterSlide } = {}) {
   const simIframe = document.getElementById('sim-iframe');
 
   let current = 1;
+  let glbPrefetched = false;
   const segButtons = new Map();
   const blockEls = new Map();
 
@@ -178,6 +179,10 @@ export function initDeck({ onEnterSlide } = {}) {
   }
 
   function ensureSimulatorLoaded(slideNum) {
+    if (!glbPrefetched && slideNum >= 2 && slideNum <= 5) {
+      glbPrefetched = true;
+      fetch('./panel.glb').catch(() => {});
+    }
     if (!simIframe || slideNum !== 6) return;
     if (!simIframe.getAttribute('src')) {
       simIframe.setAttribute('src', simIframe.dataset.src || './index.html');
