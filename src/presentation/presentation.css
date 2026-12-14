@@ -294,6 +294,19 @@ body.is-booting .sim-fullscreen-host {
   border: 1px solid var(--md-sys-color-outline-variant);
 }
 
+.slide-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill--speaker {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: 0.82rem;
+}
+
 .pill--primary {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
