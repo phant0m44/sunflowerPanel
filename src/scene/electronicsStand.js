@@ -51,8 +51,13 @@ function createBatteryLabelTexture() {
 }
 
 function createWire(points, colorHex, radius = 0.0045) {
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-  const geo = new THREE.TubeGeometry(curve, 18, radius, 6, false);
+  const curve = new THREE.CatmullRomCurve3(
+    points.map((p) => new THREE.Vector3(...p)),
+    false,
+    'catmullrom',
+    0.2
+  );
+  const geo = new THREE.TubeGeometry(curve, 28, radius, 6, false);
   const mat = new THREE.MeshStandardMaterial({
     color: colorHex,
     roughness: 0.55,
@@ -307,16 +312,30 @@ export function createElectronicsStand({
   // Color-coded wiring harness inside cabinet
   const bz = boardZ + 0.018;
   cabGroup.add(
-    createWire([[0.20, -0.23, bz + 0.01], [0.24, -0.10, bz + 0.02], [0.24, -0.02, bz]], 0xdc2626),
-    createWire([[0.15, -0.23, bz + 0.01], [0.18, -0.10, bz + 0.02], [0.19, -0.02, bz]], 0x18181b),
-    createWire([[-0.05, -0.20, 0.01], [0.06, -0.24, bz + 0.01], [0.16, -0.04, bz]], 0xef4444),
-    createWire([[-0.27, -0.20, 0.01], [-0.08, -0.26, bz + 0.01], [0.12, -0.04, bz]], 0x27272a),
-    createWire([[0.13, 0.05, bz], [0.09, 0.04, bz + 0.015], [0.05, -0.02, bz]], 0xf59e0b),
-    createWire([[-0.02, -0.04, bz], [-0.14, 0.14, bz + 0.015], [-0.22, 0.18, bz]], 0x3b82f6),
-    createWire([[-0.14, 0.25, bz], [-0.08, 0.26, bz + 0.015], [-0.02, 0.26, bz]], 0x22c55e),
-    createWire([[-0.14, 0.22, bz], [0.04, 0.24, bz + 0.02], [0.12, 0.25, bz]], 0x06b6d4),
-    createWire([[-0.22, 0.17, bz], [-0.24, 0.11, bz + 0.01], [-0.25, 0.08, bz]], 0xa855f7),
-    createWire([[-0.19, 0.17, bz], [-0.14, 0.11, bz + 0.01], [-0.10, 0.08, bz]], 0xec4899)
+    // PV+ (DIN -> MPPT)
+    createWire([[0.220, -0.23, bz + 0.01], [0.220, -0.13, bz + 0.015], [0.220, -0.025, bz]], 0xdc2626),
+    // PV- (DIN -> MPPT)
+    createWire([[0.200, -0.23, bz + 0.01], [0.200, -0.13, bz + 0.015], [0.200, -0.025, bz]], 0x18181b),
+    // BATT+ (Battery + -> MPPT)
+    createWire([[-0.05, -0.195, 0.01], [0.03, -0.145, bz + 0.025], [0.13, -0.115, bz + 0.015], [0.174, -0.025, bz]], 0xef4444),
+    // BATT- (Battery - -> MPPT, routed above battery housing)
+    createWire([[-0.27, -0.195, 0.01], [-0.25, -0.145, 0.005], [-0.03, -0.130, bz + 0.02], [0.11, -0.105, bz + 0.015], [0.154, -0.025, bz]], 0x27272a),
+    // MPPT LOAD+ -> INA219 Vin+
+    createWire([[0.268, -0.025, bz], [0.268, -0.08, bz + 0.01], [0.080, -0.08, bz + 0.01], [0.080, 0.165, bz + 0.01], [0.008, 0.153, bz]], 0xf59e0b),
+    // INA219 Vin- -> LM2596 IN+
+    createWire([[-0.008, 0.153, bz], [-0.058, 0.180, bz + 0.01], [-0.062, 0.032, bz + 0.01], [-0.215, 0.022, bz + 0.01], [-0.215, -0.008, bz]], 0xea580c),
+    // LM2596 OUT+ -> ESP32 5V (around left channel)
+    createWire([[-0.064, -0.008, bz], [-0.064, 0.038, bz + 0.015], [-0.340, 0.038, bz + 0.015], [-0.340, 0.205, bz + 0.01], [-0.320, 0.232, bz]], 0x3b82f6),
+    // I2C ESP32 -> RTC DS3231
+    createWire([[-0.130, 0.232, bz], [-0.095, 0.265, bz + 0.012], [-0.064, 0.290, bz]], 0x22c55e),
+    // I2C RTC -> OLED
+    createWire([[0.064, 0.290, bz], [0.085, 0.290, bz + 0.012], [0.106, 0.290, bz]], 0x06b6d4),
+    // I2C RTC -> INA219 SCL/SDA
+    createWire([[-0.040, 0.264, bz], [-0.058, 0.215, bz + 0.01], [-0.058, 0.065, bz + 0.01], [-0.006, 0.081, bz]], 0x14b8a6),
+    // STEP/DIR ESP32 -> Driver 1
+    createWire([[-0.260, 0.232, bz], [-0.260, 0.190, bz + 0.012], [-0.260, 0.148, bz]], 0xa855f7),
+    // STEP/DIR ESP32 -> Driver 2
+    createWire([[-0.180, 0.232, bz], [-0.155, 0.190, bz + 0.012], [-0.130, 0.148, bz]], 0xec4899)
   );
 
   // Corrugated conduit (goffra) from Base_Pole -> Concrete_Base -> Grass -> bottom of cabinet

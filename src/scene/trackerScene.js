@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -24,8 +25,8 @@ const FIELD_STEP_X = 7.4;
 const FIELD_STEP_Z = 8.4;
 
 const OVERVIEW_CAM = {
-  position: new THREE.Vector3(8.0, 4.6, 8.6),
-  target: new THREE.Vector3(0.8, 1.35, 0.3)
+  position: new THREE.Vector3(5.2, 2.2, 5.8),
+  target: new THREE.Vector3(0.35, 1.45, 0.1)
 };
 
 function shortestAngleDeltaDeg(fromDeg, toDeg) {
@@ -98,7 +99,11 @@ function hardenSkyMaterial(skyMesh) {
     )
     .replace(
       'vec3 retColor = pow( texColor, vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) );',
-      'vec3 retColor = clamp( pow( max( vec3( 1e-5 ), texColor ), vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) ), vec3( 0.0 ), vec3( 6.0 ) );'
+      `vec3 retColor = pow( max( vec3( 1e-5 ), texColor ), vec3( 1.0 / ( 1.2 + ( 1.2 * vSunfade ) ) ) );
+      retColor = ( retColor * 0.46 ) / ( 1.0 + retColor * 0.24 );
+      float skyLuma = dot( retColor, vec3( 0.2126, 0.7152, 0.0722 ) );
+      retColor = mix( vec3( skyLuma ), retColor, 1.22 );
+      retColor = clamp( retColor, vec3( 0.0 ), vec3( 1.35 ) );`
     );
   mat.needsUpdate = true;
 }
@@ -147,7 +152,7 @@ const SanitizeHDRShader = {
   `
 };
 
-function upgradeToClearcoatSolarCell(mat) {
+function upgradeToClearcoatSolarCell(mat, solarGlassUniforms) {
   const phys = new THREE.MeshPhysicalMaterial({
     name: mat.name,
     color: mat.color ? mat.color.clone() : new THREE.Color(0xffffff),
@@ -156,14 +161,67 @@ function upgradeToClearcoatSolarCell(mat) {
     normalScale: mat.normalScale ? mat.normalScale.clone() : new THREE.Vector2(1, 1),
     roughnessMap: mat.roughnessMap || null,
     metalnessMap: mat.metalnessMap || null,
-    roughness: 0.22,
-    metalness: 0.1,
+    roughness: 0.16,
+    metalness: 0.12,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.14,
-    reflectivity: 0.92,
-    envMapIntensity: 1.85,
+    clearcoatRoughness: 0.06,
+    ior: 1.52,
+    iridescence: 0.42,
+    iridescenceIOR: 1.38,
+    iridescenceThicknessRange: [180, 380],
+    reflectivity: 0.95,
+    envMapIntensity: 2.1,
     side: mat.side
   });
+
+  if (solarGlassUniforms) {
+    phys.onBeforeCompile = (shader) => {
+      shader.uniforms.uSunDir = solarGlassUniforms.uSunDir;
+      shader.uniforms.uSunColor = solarGlassUniforms.uSunColor;
+      shader.uniforms.uClearFactor = solarGlassUniforms.uClearFactor;
+      shader.uniforms.uDayFactor = solarGlassUniforms.uDayFactor;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vGlassWorldPos;\nvarying vec3 vGlassWorldNormal;'
+        )
+        .replace(
+          '#include <worldpos_vertex>',
+          `#include <worldpos_vertex>
+          vGlassWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          vGlassWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          uniform float uClearFactor;
+          uniform float uDayFactor;
+          varying vec3 vGlassWorldPos;
+          varying vec3 vGlassWorldNormal;`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          vec3 sgN = normalize(vGlassWorldNormal);
+          vec3 sgV = normalize(cameraPosition - vGlassWorldPos);
+          vec3 sgL = normalize(uSunDir);
+          vec3 sgH = normalize(sgL + sgV);
+          float sgNdotL = max(0.0, dot(sgN, sgL));
+          float sgNdotV = max(0.0, dot(sgN, sgV));
+          float sgNdotH = max(0.0, dot(sgN, sgH));
+          float sgFresnel = 0.08 + 0.92 * pow(max(0.0001, 1.0 - sgNdotV), 4.0);
+          float sgGlint = pow(max(0.0001, sgNdotH), 140.0) * 1.45 + pow(max(0.0001, sgNdotH), 22.0) * 0.16;
+          float sgVis = smoothstep(0.02, 0.18, sgNdotL) * uClearFactor * uDayFactor;
+          totalEmissiveRadiance += clamp(uSunColor * sgGlint * sgFresnel * sgVis, vec3(0.0), vec3(2.4));`
+        );
+    };
+  }
+
   return phys;
 }
 
@@ -187,9 +245,9 @@ export function createTrackerScene({
   renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x8bb8e8, 75, 235);
+  scene.fog = null;
 
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1200);
   camera.position.copy(OVERVIEW_CAM.position);
 
   const controls = new OrbitControls(camera, canvas);
@@ -198,7 +256,7 @@ export function createTrackerScene({
   controls.dampingFactor = 0.06;
   controls.maxPolarAngle = Math.PI / 2 - 0.025;
   controls.minDistance = 0.65;
-  controls.maxDistance = 68;
+  controls.maxDistance = 38;
   controls.update();
 
   // Post-processing pipeline: Render -> GTAO contact shadows -> HDR Bloom -> ToneMap Output
@@ -239,9 +297,9 @@ export function createTrackerScene({
 
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(initW, initH),
-    0.28,
-    0.45,
-    1.85
+    0.18,
+    0.35,
+    2.0
   );
   composer.addPass(bloomPass);
 
@@ -268,6 +326,9 @@ export function createTrackerScene({
   // Main physical Sky + offscreen contrast Sky+Ground+Sun for PMREMGenerator
   const sky = new Sky();
   sky.scale.setScalar(450);
+  sky.renderOrder = -20;
+  sky.material.depthWrite = false;
+  sky.material.depthTest = false;
   sky.userData.noAO = true;
   hardenSkyMaterial(sky);
   scene.add(sky);
@@ -302,18 +363,19 @@ export function createTrackerScene({
   let lastEnvSnow = -1;
   let lastEnvBakeTime = -1;
 
-  // Procedural Cloud Layer
+  // Procedural Cloud Layer (renders before Horizon_Panorama_Cylinder so trees occlude clouds)
   const cloudLayer = createCloudLayer();
   cloudLayer.mesh.userData.noAO = true;
+  cloudLayer.mesh.renderOrder = -16;
   scene.add(cloudLayer.mesh);
 
-  // Subtle night starfield
+  // Subtle night starfield at R=240m
   const starCount = 460;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i += 1) {
     const theta = Math.random() * Math.PI * 2;
     const phi = Math.acos(0.08 + Math.random() * 0.92);
-    const r = 220;
+    const r = 240;
     starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = r * Math.cos(phi);
     starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -322,52 +384,191 @@ export function createTrackerScene({
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   const starMat = new THREE.PointsMaterial({
     color: 0xe2e8f0,
-    size: 1.4,
+    size: 1.5,
     sizeAttenuation: false,
     transparent: true,
     opacity: 0.0,
     depthWrite: false
   });
-  scene.add(new THREE.Points(starGeo, starMat));
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.renderOrder = -18;
+  scene.add(starPoints);
 
-  // Primary contrast Sun DirectionalLight + low fill HemisphereLight
+  // Cylindrical HDR Horizon Panorama (grasslands_sunset_4k.hdr)
+  const CYL_RADIUS = 135;
+  const CYL_HEIGHT = 58;
+  const HDR_CYL_YAW = -0.5996 * Math.PI * 2;
+  let horizonCylinder = null;
+  let hdrTexRef = null;
+  let hdrReady = false;
+
+  const horizonUniforms = {
+    uPanoramaMap: { value: null },
+    uDayTint: { value: new THREE.Color(1, 1, 1) },
+    uHorizonHaze: { value: new THREE.Color(0.75, 0.84, 0.94) },
+    uHazeAmount: { value: 0.12 },
+    uSnowFactor: { value: 0.0 },
+    uAutumnFactor: { value: 0.0 },
+    uSpringFactor: { value: 0.0 },
+    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) },
+    uSunColor: { value: new THREE.Color(0xfff4e0) },
+    uDayFactor: { value: 1.0 },
+    uCloudiness: { value: 0.1 }
+  };
+
+  const rgbeLoader = new RGBELoader();
+  rgbeLoader.load(
+    '/grasslands_sunset_4k.hdr',
+    (hdrTex) => {
+      hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+      hdrTex.wrapS = THREE.RepeatWrapping;
+      hdrTex.wrapT = THREE.ClampToEdgeWrapping;
+      hdrTexRef = hdrTex;
+
+      horizonUniforms.uPanoramaMap.value = hdrTex;
+
+      const cylGeo = new THREE.CylinderGeometry(CYL_RADIUS, CYL_RADIUS, CYL_HEIGHT, 96, 1, true);
+      const cylMat = new THREE.ShaderMaterial({
+        uniforms: horizonUniforms,
+        transparent: true,
+        depthWrite: true,
+        depthTest: true,
+        side: THREE.BackSide,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vLocalPos;
+          void main() {
+            vUv = uv;
+            vLocalPos = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uPanoramaMap;
+          uniform vec3 uDayTint;
+          uniform vec3 uHorizonHaze;
+          uniform float uHazeAmount;
+          uniform float uSnowFactor;
+          uniform float uAutumnFactor;
+          uniform float uSpringFactor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          uniform float uDayFactor;
+          uniform float uCloudiness;
+          varying vec2 vUv;
+          varying vec3 vLocalPos;
+
+          void main() {
+            float horizDist = max(0.001, length(vLocalPos.xz));
+            float elevRad = atan(vLocalPos.y, horizDist);
+            float v = clamp(0.5 + elevRad / 3.14159265, 0.002, 0.998);
+
+            vec3 raw = texture2D(uPanoramaMap, vec2(vUv.x, v)).rgb;
+            float lum = dot(raw, vec3(0.2126, 0.7152, 0.0722));
+
+            float treeZone = smoothstep(-0.008, 0.006, elevRad);
+            float skyCut = smoothstep(0.28, 0.44, lum);
+            float topCap = smoothstep(0.082, 0.105, elevRad);
+            float alpha = 1.0 - max(treeZone * skyCut, topCap);
+            if (alpha < 0.02) discard;
+
+            vec3 col = min(raw, vec3(2.2));
+            col *= mix(vec3(1.0), vec3(0.95, 1.06, 0.92), uSpringFactor * 0.6);
+            col *= mix(vec3(1.0), vec3(1.12, 0.86, 0.54), uAutumnFactor * 0.75);
+            vec3 frostCol = vec3(0.76, 0.82, 0.90) * (0.28 + lum * 1.45);
+            col = mix(col, frostCol, uSnowFactor * 0.82);
+
+            col *= uDayTint;
+            vec3 hViewDir = normalize(vLocalPos);
+            float miePhase = pow(max(0.0001, dot(hViewDir, normalize(uSunDir))), 5.0);
+            vec3 mieGlow = uSunColor * miePhase * (0.28 + 0.25 * (1.0 - uCloudiness)) * uDayFactor * smoothstep(-0.02, 0.06, elevRad);
+            col = mix(col, uHorizonHaze, uHazeAmount * smoothstep(-0.04, 0.06, elevRad));
+            col = min(col + mieGlow, vec3(1.8));
+
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+
+      horizonCylinder = new THREE.Mesh(cylGeo, cylMat);
+      horizonCylinder.name = 'Horizon_Panorama_Cylinder';
+      horizonCylinder.rotation.y = HDR_CYL_YAW;
+      horizonCylinder.position.set(fieldCenter.x, 0, fieldCenter.z);
+      horizonCylinder.renderOrder = -10;
+      horizonCylinder.userData.noAO = true;
+      horizonCylinder.frustumCulled = false;
+      scene.add(horizonCylinder);
+
+      const nextRT = pmrem.fromEquirectangular(hdrTex);
+      scene.environment = nextRT.texture;
+      if (scene.environmentRotation) {
+        scene.environmentRotation.set(0, 0.94, 0);
+      }
+      if (envRT) envRT.dispose();
+      envRT = nextRT;
+      hdrReady = true;
+    },
+    undefined,
+    (err) => {
+      console.warn('HDR load fallback to procedural Sky:', err);
+    }
+  );
+
+  // Distant global Sun DirectionalLight (R=260m) with tight shadow frustum
   const sunLight = new THREE.DirectionalLight(0xfff4e0, 3.2);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 1;
-  sunLight.shadow.camera.far = 100;
-  sunLight.shadow.camera.left = -10;
-  sunLight.shadow.camera.right = 10;
-  sunLight.shadow.camera.top = 10;
-  sunLight.shadow.camera.bottom = -10;
+  sunLight.shadow.camera.near = 200;
+  sunLight.shadow.camera.far = 330;
+  sunLight.shadow.camera.left = -12;
+  sunLight.shadow.camera.right = 12;
+  sunLight.shadow.camera.top = 12;
+  sunLight.shadow.camera.bottom = -12;
   sunLight.shadow.bias = -0.0005;
   sunLight.shadow.normalBias = 0.02;
+  sunLight.shadow.radius = 2.4;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
   const hemiLight = new THREE.HemisphereLight(0x7ab8ff, 0x2a3b14, 0.34);
   scene.add(hemiLight);
 
-  // Seamless seasonal & winter sparkling PBR ground circle
-  const meadowGeo = new THREE.CircleGeometry(150, 72);
+  // Opaque seamless 3D meadow ground meeting Horizon_Panorama_Cylinder at R=135m
+  const meadowGeo = new THREE.CircleGeometry(136, 96);
   meadowGeo.rotateX(-Math.PI / 2);
   const meadowUniforms = {
+    uTime: { value: 0.0 },
+    uCloudiness: { value: 0.1 },
     uSnowFactor: { value: 0.0 },
     uAutumnFactor: { value: 0.0 },
     uSpringFactor: { value: 0.0 },
-    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) }
+    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) },
+    uSunColor: { value: new THREE.Color(0xfff4e0) },
+    uHorizonHaze: { value: new THREE.Color(0.68, 0.78, 0.92) },
+    uHazeAmount: { value: 0.08 },
+    uDayFactor: { value: 1.0 },
+    uFieldCenter: { value: new THREE.Vector2(0, 0) }
   };
 
   const meadowMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
-    roughness: 0.90,
-    metalness: 0.0
+    roughness: 0.92,
+    metalness: 0.0,
+    transparent: false,
+    depthWrite: true
   });
   meadowMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = meadowUniforms.uTime;
+    shader.uniforms.uCloudiness = meadowUniforms.uCloudiness;
     shader.uniforms.uSnowFactor = meadowUniforms.uSnowFactor;
     shader.uniforms.uAutumnFactor = meadowUniforms.uAutumnFactor;
     shader.uniforms.uSpringFactor = meadowUniforms.uSpringFactor;
     shader.uniforms.uSunDir = meadowUniforms.uSunDir;
+    shader.uniforms.uSunColor = meadowUniforms.uSunColor;
+    shader.uniforms.uHorizonHaze = meadowUniforms.uHorizonHaze;
+    shader.uniforms.uHazeAmount = meadowUniforms.uHazeAmount;
+    shader.uniforms.uDayFactor = meadowUniforms.uDayFactor;
+    shader.uniforms.uFieldCenter = meadowUniforms.uFieldCenter;
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGroundWorld;')
@@ -380,25 +581,91 @@ export function createTrackerScene({
       .replace(
         '#include <common>',
         `#include <common>
+        uniform float uTime;
+        uniform float uCloudiness;
         uniform float uSnowFactor;
         uniform float uAutumnFactor;
         uniform float uSpringFactor;
         uniform vec3 uSunDir;
-        varying vec3 vGroundWorld;`
+        uniform vec3 uSunColor;
+        uniform vec3 uHorizonHaze;
+        uniform float uHazeAmount;
+        uniform float uDayFactor;
+        uniform vec2 uFieldCenter;
+        varying vec3 vGroundWorld;
+
+        float gHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float gNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(gHash(i + vec2(0.0, 0.0)), gHash(i + vec2(1.0, 0.0)), u.x),
+            mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float gFbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 3; i++) {
+            v += a * gNoise(p);
+            p = p * 2.04 + vec2(13.7, 7.1);
+            a *= 0.5;
+          }
+          return v;
+        }`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec3 summerG = vec3(0.82, 0.92, 0.72);
-        vec3 springG = vec3(0.92, 1.05, 0.78);
-        vec3 autumnG = vec3(1.06, 0.82, 0.50);
+        float distFromField = length(vGroundWorld.xz - uFieldCenter);
+        float macro1 = gNoise(vGroundWorld.xz * 0.055);
+        float macro2 = gNoise(vGroundWorld.xz * 0.015 + vec2(11.3, 4.7));
+        float micro1 = gNoise(vGroundWorld.xz * 0.36 + vec2(3.1, 9.4));
+        float macroVar = 0.84 + (macro1 * 0.45 + macro2 * 0.35 + micro1 * 0.20) * 0.32;
+
+        vec3 summerG = vec3(0.42, 0.50, 0.30);
+        vec3 springG = vec3(0.50, 0.62, 0.34);
+        vec3 autumnG = vec3(0.68, 0.48, 0.24);
         vec3 seasonMul = mix(summerG, springG, uSpringFactor);
         seasonMul = mix(seasonMul, autumnG, uAutumnFactor);
-        diffuseColor.rgb *= seasonMul;
-        vec3 snowAlbedo = vec3(0.88, 0.93, 0.99);
+        diffuseColor.rgb *= seasonMul * macroVar;
+
+        // Wind-drifting cloud shadows across the meadow
+        vec2 cloudProj = vGroundWorld.xz * 0.014 - uSunDir.xz * (0.45 / max(0.28, uSunDir.y)) + vec2(uTime * 0.016, uTime * 0.009);
+        float cloudField = gFbm(cloudProj);
+        float cloudShadow = smoothstep(0.42, 0.72, cloudField);
+        diffuseColor.rgb *= mix(1.0, 0.56, cloudShadow * smoothstep(0.06, 0.72, uCloudiness) * uDayFactor);
+
+        vec3 distantMeadowCol = vec3(0.11, 0.14, 0.08) * seasonMul / summerG;
+        vec3 snowAlbedo = vec3(0.78, 0.84, 0.92);
         diffuseColor.rgb = mix(diffuseColor.rgb, snowAlbedo, uSnowFactor * 0.92);
+
+        float rimBlend = smoothstep(78.0, 134.0, distFromField);
+        vec3 rimTarget = mix(distantMeadowCol, snowAlbedo, uSnowFactor * 0.88);
+        diffuseColor.rgb = mix(diffuseColor.rgb, rimTarget, rimBlend);
+
         float snowGlint = pow(max(0.0001, fract(sin(dot(floor(vGroundWorld.xz * 18.0), vec2(12.9898, 78.233))) * 43758.5453)), 18.0);
         diffuseColor.rgb += vec3(0.45, 0.55, 0.70) * snowGlint * uSnowFactor * max(0.0, uSunDir.y);`
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        vec3 mViewDir = normalize(cameraPosition - vGroundWorld);
+        float mForward = pow(max(0.0001, dot(-mViewDir, normalize(uSunDir))), 3.5);
+        float mGrazing = pow(max(0.0001, 1.0 - max(0.0, mViewDir.y)), 2.2);
+        float mSunElev = smoothstep(0.0, 0.35, uSunDir.y) * (1.0 - 0.45 * smoothstep(0.45, 0.95, uSunDir.y));
+        float mSheen = (mForward * 0.65 + mGrazing * 0.22) * mSunElev * (1.0 - uCloudiness * 0.75) * (1.0 - uSnowFactor * 0.7);
+        totalEmissiveRadiance += clamp(uSunColor * vec3(0.22, 0.28, 0.09) * mSheen * uDayFactor, vec3(0.0), vec3(0.45));
+
+        float mDist = length(vGroundWorld.xz - uFieldCenter);
+        float mHazeMask = smoothstep(55.0, 134.0, mDist);
+        float mSunAlign = pow(max(0.0001, dot(normalize(vec3(vGroundWorld.x - uFieldCenter.x, 0.0, vGroundWorld.z - uFieldCenter.y)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + vec3(1e-5)))), 4.0);
+        vec3 mHazeCol = mix(uHorizonHaze, uSunColor, mSunAlign * 0.28 * uDayFactor) * 0.32;
+        totalEmissiveRadiance += mHazeCol * mHazeMask * (0.25 + uHazeAmount);`
       )
       .replace(
         '#include <roughnessmap_fragment>',
@@ -410,6 +677,7 @@ export function createTrackerScene({
   const meadowMesh = new THREE.Mesh(meadowGeo, meadowMat);
   meadowMesh.position.y = 0.0;
   meadowMesh.receiveShadow = true;
+  meadowMesh.userData.noAO = true;
   scene.add(meadowMesh);
 
   // Subtle compass ring around central concrete pad
@@ -441,7 +709,7 @@ export function createTrackerScene({
 
   // Volumetric 3D Grass + Snowfall
   const grassField = createGrassField({
-    count: 11000,
+    count: 5500,
     standPos: { x: 4.45, z: 1.55 }
   });
   grassField.mesh.userData.noAO = true;
@@ -493,6 +761,15 @@ export function createTrackerScene({
   let fieldCenter = new THREE.Vector3(0, 1.2, 0);
   let lastSeasonVisuals = { snowFactor: 0, autumnFactor: 0, springFactor: 0 };
   let lastSunDir = new THREE.Vector3(0, 0.8, 0.6);
+  let lastSunColor = new THREE.Color(0xfff4e0);
+  let lastCloudiness = 0.1;
+
+  const solarGlassUniforms = {
+    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) },
+    uSunColor: { value: new THREE.Color(0xfff4e0) },
+    uClearFactor: { value: 1.0 },
+    uDayFactor: { value: 1.0 }
+  };
 
   const qYaw = new THREE.Quaternion();
   let currentAzimuthDeg = 0;
@@ -559,7 +836,7 @@ export function createTrackerScene({
     cz /= positions.length;
     fieldCenter.set(cx, 1.2, cz);
 
-    const halfSpan = Math.max(10, Math.max(maxX - minX, maxZ - minZ) * 0.62);
+    const halfSpan = Math.max(9.5, Math.max(maxX - minX, maxZ - minZ) * 0.62);
     sunLight.shadow.camera.left = -halfSpan;
     sunLight.shadow.camera.right = halfSpan;
     sunLight.shadow.camera.top = halfSpan;
@@ -567,6 +844,14 @@ export function createTrackerScene({
     sunLight.shadow.camera.updateProjectionMatrix();
     sunLight.target.position.copy(fieldCenter);
     sunLight.target.updateMatrixWorld();
+
+    meadowUniforms.uFieldCenter.value.set(cx, cz);
+    meadowMesh.position.set(cx, 0, cz);
+
+    controls.maxDistance = Math.min(75, 36 + requestedPanelCount * 3);
+    if (horizonCylinder) {
+      horizonCylinder.position.set(cx, 0, cz);
+    }
   }
 
   function rebuildPanelField(count) {
@@ -605,7 +890,7 @@ export function createTrackerScene({
     const cloned = tex.clone();
     cloned.wrapS = THREE.RepeatWrapping;
     cloned.wrapT = THREE.RepeatWrapping;
-    cloned.repeat.set(38, 38);
+    cloned.repeat.set(56, 56);
     cloned.anisotropy = 8;
     if (isSRGB) cloned.colorSpace = THREE.SRGBColorSpace;
     cloned.needsUpdate = true;
@@ -616,7 +901,7 @@ export function createTrackerScene({
     const enhanceOne = (mat) => {
       if (!mat) return mat;
       if (mat.name === 'Матеріал') {
-        return upgradeToClearcoatSolarCell(mat);
+        return upgradeToClearcoatSolarCell(mat, solarGlassUniforms);
       }
       if (
         mat.metalness > 0.3 ||
@@ -804,9 +1089,10 @@ export function createTrackerScene({
       const sunsetFactor = Math.max(0, 1 - Math.abs(solarPos.alphaSDeg - 3) / 11) * (1 - cloudiness * 0.6);
 
       // Richer blue daytime sky, cooler winter sky, warm dawn/sunset
-      const turbidity = 1.6 + cloudiness * 14.0 + sunsetFactor * 2.5;
-      const rayleigh = Math.max(0.55, 2.6 - cloudiness * 1.8 + visuals.snowFactor * 0.3);
-      const mieCoeff = 0.0035 + cloudiness * 0.022;
+      const nightSkyDrop = Math.max(0.15, Math.min(1.0, (solarPos.alphaSDeg + 10) / 6));
+      const turbidity = 1.2 + cloudiness * 8.5 + sunsetFactor * 2.2;
+      const rayleigh = Math.max(0.18, (2.2 - cloudiness * 1.4 + visuals.snowFactor * 0.25) * nightSkyDrop);
+      const mieCoeff = 0.002 + cloudiness * 0.014;
 
       skyUniforms.sunPosition.value.copy(sunDir);
       skyUniforms.turbidity.value = turbidity;
@@ -814,72 +1100,117 @@ export function createTrackerScene({
       skyUniforms.mieCoefficient.value = mieCoeff;
       skyUniforms.mieDirectionalG.value = 0.82;
 
-      envSkyUniforms.sunPosition.value.copy(sunDir);
-      envSkyUniforms.turbidity.value = turbidity;
-      envSkyUniforms.rayleigh.value = rayleigh;
-      envSkyUniforms.mieCoefficient.value = mieCoeff;
-      envSkyUniforms.mieDirectionalG.value = 0.82;
+      if (!hdrReady) {
+        envSkyUniforms.sunPosition.value.copy(sunDir);
+        envSkyUniforms.turbidity.value = turbidity;
+        envSkyUniforms.rayleigh.value = rayleigh;
+        envSkyUniforms.mieCoefficient.value = mieCoeff;
+        envSkyUniforms.mieDirectionalG.value = 0.82;
 
-      envSunDisc.position.copy(sunDir).multiplyScalar(82);
-      envSunDisc.visible = solarPos.alphaSDeg > -2;
-      envGroundMat.color.setRGB(
-        THREE.MathUtils.lerp(0.09, 0.52, visuals.snowFactor),
-        THREE.MathUtils.lerp(0.13, 0.56, visuals.snowFactor),
-        THREE.MathUtils.lerp(0.06, 0.64, visuals.snowFactor)
-      );
+        envSunDisc.position.copy(sunDir).multiplyScalar(82);
+        envSunDisc.visible = solarPos.alphaSDeg > -2;
+        envGroundMat.color.setRGB(
+          THREE.MathUtils.lerp(0.09, 0.52, visuals.snowFactor),
+          THREE.MathUtils.lerp(0.13, 0.56, visuals.snowFactor),
+          THREE.MathUtils.lerp(0.06, 0.64, visuals.snowFactor)
+        );
 
-      // Rebake high-contrast Sky+Ground+Sun PMREM environment when sun/clouds/season shift
-      const angleDiff = Math.abs(solarPos.alphaSDeg - lastEnvAlpha) + Math.abs(solarPos.gammaSDeg - lastEnvGamma);
-      const cloudDiff = Math.abs(cloudiness - lastEnvCloud);
-      const snowDiff = Math.abs(visuals.snowFactor - lastEnvSnow);
-      if (
-        envRT === null ||
-        (elapsed - lastEnvBakeTime > 0.25 && (angleDiff > 1.8 || cloudDiff > 0.05 || snowDiff > 0.1))
-      ) {
-        const nextRT = pmrem.fromScene(envScene, 0.02);
-        scene.environment = nextRT.texture;
-        if (envRT) envRT.dispose();
-        envRT = nextRT;
-        lastEnvAlpha = solarPos.alphaSDeg;
-        lastEnvGamma = solarPos.gammaSDeg;
-        lastEnvCloud = cloudiness;
-        lastEnvSnow = visuals.snowFactor;
-        lastEnvBakeTime = elapsed;
+        const angleDiff = Math.abs(solarPos.alphaSDeg - lastEnvAlpha) + Math.abs(solarPos.gammaSDeg - lastEnvGamma);
+        const cloudDiff = Math.abs(cloudiness - lastEnvCloud);
+        const snowDiff = Math.abs(visuals.snowFactor - lastEnvSnow);
+        if (
+          envRT === null ||
+          (elapsed - lastEnvBakeTime > 0.25 && (angleDiff > 1.8 || cloudDiff > 0.05 || snowDiff > 0.1))
+        ) {
+          const nextRT = pmrem.fromScene(envScene, 0.02);
+          scene.environment = nextRT.texture;
+          if (envRT) envRT.dispose();
+          envRT = nextRT;
+          lastEnvAlpha = solarPos.alphaSDeg;
+          lastEnvGamma = solarPos.gammaSDeg;
+          lastEnvCloud = cloudiness;
+          lastEnvSnow = visuals.snowFactor;
+          lastEnvBakeTime = elapsed;
+        }
+      } else {
+        const skyBrightness = (0.035 + dayFactor * 0.68) * (1 - 0.28 * cloudiness);
+        const coolR = THREE.MathUtils.lerp(1.0, 0.92, visuals.snowFactor * 0.5);
+        const coolB = THREE.MathUtils.lerp(1.0, 1.08, visuals.snowFactor * 0.5);
+        let r = skyBrightness * coolR;
+        let g = skyBrightness;
+        let b = skyBrightness * coolB;
+
+        r = THREE.MathUtils.lerp(r, skyBrightness * 1.15, sunsetFactor * 0.55);
+        g = THREE.MathUtils.lerp(g, skyBrightness * 0.68, sunsetFactor * 0.55);
+        b = THREE.MathUtils.lerp(b, skyBrightness * 0.42, sunsetFactor * 0.55);
+
+        const nightMix = 1 - dayFactor;
+        r = THREE.MathUtils.lerp(r, 0.032, nightMix * 0.90);
+        g = THREE.MathUtils.lerp(g, 0.050, nightMix * 0.90);
+        b = THREE.MathUtils.lerp(b, 0.095, nightMix * 0.90);
+
+        horizonUniforms.uDayTint.value.setRGB(r, g, b);
+        horizonUniforms.uHorizonHaze.value.setRGB(
+          THREE.MathUtils.lerp(0.03, THREE.MathUtils.lerp(0.68, 0.92, sunsetFactor * 0.65), dayFactor),
+          THREE.MathUtils.lerp(0.05, THREE.MathUtils.lerp(0.78, 0.62, sunsetFactor * 0.65), dayFactor),
+          THREE.MathUtils.lerp(0.10, THREE.MathUtils.lerp(0.92, 0.46, sunsetFactor * 0.65), dayFactor)
+        );
+        horizonUniforms.uHazeAmount.value = 0.03 + cloudiness * 0.14 + sunsetFactor * 0.10;
+        horizonUniforms.uSnowFactor.value = visuals.snowFactor;
+        horizonUniforms.uAutumnFactor.value = visuals.autumnFactor;
+        horizonUniforms.uSpringFactor.value = visuals.springFactor;
+        horizonUniforms.uSunDir.value.copy(sunDir);
+        horizonUniforms.uDayFactor.value = dayFactor;
+        horizonUniforms.uCloudiness.value = cloudiness;
       }
 
-      scene.environmentIntensity = 0.40 + dayFactor * (0.95 - cloudiness * 0.25);
-      renderer.toneMappingExposure = 0.46 + dayFactor * 0.14;
+      scene.environmentIntensity = 0.05 + dayFactor * (0.58 - cloudiness * 0.22);
+      renderer.toneMappingExposure = 0.60 + dayFactor * 0.16;
       starMat.opacity = Math.max(0, Math.min(0.85, (-solarPos.alphaSDeg - 1) / 8)) * (1 - cloudiness * 0.8);
 
       if (solarPos.alphaSDeg > -2) {
-        sunLight.position.copy(fieldCenter).addScaledVector(sunDir, 42);
+        sunLight.position.copy(fieldCenter).addScaledVector(sunDir, 260);
         const warmth = Math.max(0, Math.min(1, elev / 30));
         sunLight.color.setHSL(0.08 + warmth * 0.04, 0.85 - warmth * 0.7, 0.65 + warmth * 0.32);
-        sunLight.intensity = (0.45 + dayFactor * 3.95) * clearFactor;
+        sunLight.intensity = (0.32 + dayFactor * 3.15) * clearFactor;
       } else {
-        sunLight.position.set(fieldCenter.x - 14, 20, fieldCenter.z - 12);
+        sunLight.position.set(fieldCenter.x - 140, 200, fieldCenter.z - 120);
         sunLight.color.setHex(0x64748b);
-        sunLight.intensity = 0.32;
+        sunLight.intensity = 0.28;
       }
 
+      lastCloudiness = cloudiness;
+      lastSunColor.copy(sunLight.color);
+      horizonUniforms.uSunColor.value.copy(lastSunColor);
+
+      solarGlassUniforms.uSunDir.value.copy(sunDir);
+      solarGlassUniforms.uSunColor.value.copy(lastSunColor);
+      solarGlassUniforms.uClearFactor.value = clearFactor;
+      solarGlassUniforms.uDayFactor.value = dayFactor;
+
       // Low fill HemisphereLight so DirectionalLight shadows stay crisp and contrastive
-      hemiLight.intensity = 0.14 + dayFactor * (0.34 - cloudiness * 0.08);
+      hemiLight.intensity = 0.06 + dayFactor * (0.20 - cloudiness * 0.04);
       hemiLight.color.setRGB(
-        THREE.MathUtils.lerp(0.45, 0.56, visuals.snowFactor),
-        THREE.MathUtils.lerp(0.70, 0.78, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.36, 0.52, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.62, 0.74, visuals.snowFactor),
         1.0
       );
       hemiLight.groundColor.setRGB(
-        THREE.MathUtils.lerp(0.14, 0.52, visuals.snowFactor),
-        THREE.MathUtils.lerp(0.20, 0.58, visuals.snowFactor),
-        THREE.MathUtils.lerp(0.08, 0.66, visuals.snowFactor)
+        THREE.MathUtils.lerp(0.11, 0.48, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.16, 0.54, visuals.snowFactor),
+        THREE.MathUtils.lerp(0.07, 0.64, visuals.snowFactor)
       );
 
       // Update seamless seasonal ground & concrete snow dusting
+      meadowUniforms.uCloudiness.value = cloudiness;
       meadowUniforms.uSnowFactor.value = visuals.snowFactor;
       meadowUniforms.uAutumnFactor.value = visuals.autumnFactor;
       meadowUniforms.uSpringFactor.value = visuals.springFactor;
       meadowUniforms.uSunDir.value.copy(sunDir);
+      meadowUniforms.uSunColor.value.copy(lastSunColor);
+      meadowUniforms.uHorizonHaze.value.copy(horizonUniforms.uHorizonHaze.value);
+      meadowUniforms.uHazeAmount.value = horizonUniforms.uHazeAmount.value;
+      meadowUniforms.uDayFactor.value = dayFactor;
       concreteSnowMat.opacity = visuals.snowFactor * 0.88;
 
       // Update procedural cloud dome
@@ -890,16 +1221,6 @@ export function createTrackerScene({
         dayFactor,
         sunsetFactor
       });
-
-      // Distant horizon fog without whitewashing nearby terrain
-      const dayFogR = THREE.MathUtils.lerp(0.05, 0.56 - cloudiness * 0.08, dayFactor);
-      const dayFogG = THREE.MathUtils.lerp(0.07, 0.72 - cloudiness * 0.12, dayFactor);
-      const dayFogB = THREE.MathUtils.lerp(0.14, 0.90 - cloudiness * 0.16, dayFactor);
-      scene.fog.color.setRGB(
-        THREE.MathUtils.lerp(dayFogR, 0.86, sunsetFactor * 0.45),
-        THREE.MathUtils.lerp(dayFogG, 0.64, sunsetFactor * 0.45),
-        THREE.MathUtils.lerp(dayFogB, 0.52, sunsetFactor * 0.45)
-      );
     },
     updateSolarRays({ enabled, solarPos, panelTiltDeg, panelAzimuthDeg, cosTheta, cloudiness }) {
       const sunDir = sunDirectionFromAngles(solarPos.alphaSDeg, solarPos.gammaSDeg);
@@ -911,7 +1232,8 @@ export function createTrackerScene({
         panelTiltDeg,
         panelAzimuthDeg,
         cosTheta,
-        cloudiness
+        cloudiness,
+        sunColor: lastSunColor
       });
     },
     updateOLED(telemetry) {
@@ -924,9 +1246,9 @@ export function createTrackerScene({
         startCameraTransition(pose.position, pose.target);
       } else {
         focusMode = 'tracker';
-        const dist = Math.max(8.0, 7.6 + (requestedPanelCount - 1) * 1.15);
+        const dist = Math.min(controls.maxDistance * 0.7, 6.0 + (requestedPanelCount - 1) * 1.15);
         startCameraTransition(
-          new THREE.Vector3(fieldCenter.x + dist, 4.4 + requestedPanelCount * 0.25, fieldCenter.z + dist),
+          new THREE.Vector3(fieldCenter.x + dist, 2.6 + requestedPanelCount * 0.25, fieldCenter.z + dist),
           fieldCenter
         );
       }
@@ -959,7 +1281,8 @@ export function createTrackerScene({
 
       applyTrackerKinematics(currentAzimuthDeg, currentTiltDeg);
 
-      grassField.update(elapsed, windStrength, lastSeasonVisuals, lastSunDir);
+      meadowUniforms.uTime.value = elapsed;
+      grassField.update(elapsed, windStrength, lastSeasonVisuals, lastSunDir, lastSunColor, lastCloudiness);
       snowSystem.update(dt, elapsed, lastSeasonVisuals.snowFactor, windStrength, fieldCenter);
 
       if (camAnim) {
@@ -985,6 +1308,11 @@ export function createTrackerScene({
       resizeObserver.disconnect();
       interactiveSun.dispose();
       controls.dispose();
+      if (horizonCylinder) {
+        horizonCylinder.geometry.dispose();
+        horizonCylinder.material.dispose();
+      }
+      if (hdrTexRef) hdrTexRef.dispose();
       if (envRT) envRT.dispose();
       composer.dispose();
       pmrem.dispose();

@@ -10,6 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap"
       rel="stylesheet"
     />
+    <script>if (window.self !== window.top) document.documentElement.classList.add('is-embedded');</script>
   </head>
   <body>
     <div class="app-shell">
@@ -31,6 +32,18 @@
           </div>
 
           <div class="top-pill-group">
+            <a
+              id="btn-open-presentation"
+              class="icon-btn"
+              href="./presentation.html"
+              title="Відкрити презентацію захисту"
+            >
+              <svg class="icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="2" y="3" width="20" height="14" rx="2" />
+                <path d="M8 21h8M12 17v4" />
+              </svg>
+              <span>Презентація</span>
+            </a>
             <button
               id="btn-theme-toggle"
               class="icon-btn"
@@ -225,7 +238,7 @@
             <div class="slider-field">
               <div class="slider-label-row">
                 <label for="slider-panel-count">Кількість установок</label>
-                <span id="val-panel-count" class="slider-value-pill">1 шт · 10.0 м²</span>
+                <span id="val-panel-count" class="slider-value-pill">1 шт · 18.0 м²</span>
               </div>
               <div class="chip-row" role="group" aria-label="Швидкий вибір кількості установок">
                 <button class="m3-chip count-chip" type="button" data-count="1" aria-pressed="true">1</button>
@@ -272,9 +285,9 @@
             <div class="slider-field">
               <div class="slider-label-row">
                 <label for="slider-area">Площа 1 установки (A1)</label>
-                <span id="val-area" class="slider-value-pill">10.0 м²</span>
+                <span id="val-area" class="slider-value-pill">18.0 м²</span>
               </div>
-              <input id="slider-area" class="m3-slider" type="range" min="1" max="20" step="0.5" value="10" />
+              <input id="slider-area" class="m3-slider" type="range" min="1" max="30" step="0.5" value="18" />
             </div>
           </section>
 
@@ -410,6 +423,17 @@
 
             <div class="chart-wrap">
               <canvas id="annual-chart" aria-label="Графік порівняння річної виробітки"></canvas>
+            </div>
+
+            <div class="daily-chart-head">
+              <span class="daily-chart-title">Потужність за добу (Вт)</span>
+              <div class="daily-legend">
+                <span class="daily-legend-item"><i class="daily-dot daily-dot--active" aria-hidden="true"></i>Активний</span>
+                <span class="daily-legend-item"><i class="daily-dot daily-dot--base" aria-hidden="true"></i>Фікс. база</span>
+              </div>
+            </div>
+            <div class="chart-wrap chart-wrap--daily">
+              <canvas id="daily-power-chart" aria-label="Добовий лінійний графік потужності залежно від часу"></canvas>
             </div>
           </section>
         </div>

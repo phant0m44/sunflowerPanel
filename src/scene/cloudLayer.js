@@ -57,7 +57,7 @@ export function createCloudLayer() {
       }
 
       void main() {
-        if (uCloudiness <= 0.01 || vWorldDir.y < 0.015) discard;
+        if (uCloudiness <= 0.01 || vWorldDir.y < 0.01) discard;
 
         // Project onto horizontal cloud plane for natural perspective foreshortening
         vec2 uv = vWorldDir.xz / (vWorldDir.y + 0.16);
@@ -69,7 +69,7 @@ export function createCloudLayer() {
 
         float coverage = mix(0.84, 0.18, clamp(uCloudiness, 0.0, 1.0));
         float cloudMask = smoothstep(coverage, coverage + 0.24, f);
-        float horizonFade = smoothstep(0.015, 0.20, vWorldDir.y);
+        float horizonFade = smoothstep(0.02, 0.22, vWorldDir.y);
         float alpha = cloudMask * horizonFade * mix(0.25, 0.92, uCloudiness);
 
         if (alpha < 0.01) discard;
@@ -77,20 +77,20 @@ export function createCloudLayer() {
         float sunAlign = max(0.0, dot(normalize(vWorldDir), normalize(uSunDir)));
         float silver = pow(max(0.0001, sunAlign), 6.0) * (1.0 - 0.55 * uCloudiness);
 
-        vec3 dayCloud = mix(vec3(0.76, 0.80, 0.86), vec3(0.99, 0.99, 1.0), smoothstep(0.3, 0.8, f));
+        vec3 dayCloud = mix(vec3(0.52, 0.58, 0.66), vec3(0.88, 0.90, 0.94), smoothstep(0.3, 0.8, f));
         vec3 sunsetCloud = vec3(1.0, 0.68, 0.44);
         vec3 nightCloud = vec3(0.08, 0.11, 0.17);
 
         vec3 baseCol = mix(nightCloud, dayCloud, uDayFactor);
         baseCol = mix(baseCol, sunsetCloud, uSunsetFactor * 0.65);
-        baseCol += vec3(1.0, 0.92, 0.72) * silver * 0.55 * uDayFactor;
+        baseCol += vec3(1.0, 0.92, 0.72) * silver * 0.32 * uDayFactor;
 
         gl_FragColor = vec4(baseCol, alpha);
       }
     `
   });
 
-  const geo = new THREE.SphereGeometry(210, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.48);
+  const geo = new THREE.SphereGeometry(210, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.50);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'Procedural_Cloud_Dome';
   mesh.frustumCulled = false;

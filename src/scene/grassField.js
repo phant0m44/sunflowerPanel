@@ -49,7 +49,7 @@ function distToSegmentSq(px, pz, ax, az, bx, bz) {
 }
 
 export function createGrassField({
-  count = 11000,
+  count = 5500,
   standPos = { x: 4.45, z: 1.55 }
 } = {}) {
   const geo = createBladeGeometry();
@@ -60,7 +60,9 @@ export function createGrassField({
     uSnowFactor: { value: 0.0 },
     uAutumnFactor: { value: 0.0 },
     uSpringFactor: { value: 0.0 },
-    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) }
+    uSunDir: { value: new THREE.Vector3(0, 0.8, 0.6) },
+    uSunColor: { value: new THREE.Color(0xfff4e0) },
+    uCloudiness: { value: 0.1 }
   };
 
   const mat = new THREE.MeshStandardMaterial({
@@ -77,6 +79,8 @@ export function createGrassField({
     shader.uniforms.uAutumnFactor = uniforms.uAutumnFactor;
     shader.uniforms.uSpringFactor = uniforms.uSpringFactor;
     shader.uniforms.uSunDir = uniforms.uSunDir;
+    shader.uniforms.uSunColor = uniforms.uSunColor;
+    shader.uniforms.uCloudiness = uniforms.uCloudiness;
 
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -111,22 +115,34 @@ export function createGrassField({
         uniform float uAutumnFactor;
         uniform float uSpringFactor;
         uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform float uCloudiness;
         varying float vBladeH;
         varying vec3 vWorldPos;`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float rootAO = mix(0.32, 1.0, smoothstep(0.0, 0.58, vBladeH));
-        vec3 summerTint = mix(vec3(0.20, 0.36, 0.12), vec3(0.42, 0.64, 0.20), vBladeH);
-        vec3 springTint = mix(vec3(0.24, 0.44, 0.14), vec3(0.52, 0.78, 0.24), vBladeH);
-        vec3 autumnTint = mix(vec3(0.38, 0.26, 0.10), vec3(0.76, 0.54, 0.18), vBladeH);
+        float rootAO = mix(0.38, 1.0, smoothstep(0.0, 0.58, vBladeH));
+        vec3 summerTint = mix(vec3(0.11, 0.18, 0.07), vec3(0.22, 0.34, 0.12), vBladeH);
+        vec3 springTint = mix(vec3(0.17, 0.28, 0.09), vec3(0.32, 0.46, 0.15), vBladeH);
+        vec3 autumnTint = mix(vec3(0.28, 0.20, 0.08), vec3(0.56, 0.40, 0.14), vBladeH);
         vec3 grassCol = mix(summerTint, springTint, uSpringFactor);
         grassCol = mix(grassCol, autumnTint, uAutumnFactor);
         vec3 snowTint = mix(vec3(0.74, 0.84, 0.96), vec3(0.96, 0.98, 1.0), vBladeH);
         diffuseColor.rgb *= mix(grassCol, snowTint, uSnowFactor * (0.55 + 0.45 * vBladeH)) * rootAO;
         float glint = pow(max(0.0001, fract(sin(dot(floor(vWorldPos.xz * 26.0), vec2(12.9898, 78.233))) * 43758.5453)), 16.0);
         diffuseColor.rgb += vec3(0.55, 0.65, 0.80) * glint * uSnowFactor * max(0.0, uSunDir.y);`
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        vec3 gViewDir = normalize(cameraPosition - vWorldPos);
+        float backScatter = pow(max(0.0001, dot(-gViewDir, normalize(uSunDir))), 3.0);
+        float sunUp = smoothstep(0.0, 0.24, uSunDir.y);
+        float tipGlow = smoothstep(0.18, 1.0, vBladeH);
+        float sssMask = backScatter * sunUp * tipGlow * (1.0 - uSnowFactor) * (1.0 - uCloudiness * 0.78);
+        totalEmissiveRadiance += uSunColor * vec3(0.38, 0.52, 0.12) * sssMask * 0.85;`
       );
   };
 
@@ -140,15 +156,15 @@ export function createGrassField({
   function setExclusions(panelPositions = [{ x: 0, z: 0 }]) {
     const panels = panelPositions && panelPositions.length > 0 ? panelPositions : [{ x: 0, z: 0 }];
 
-    let minX = -8;
-    let maxX = 8;
-    let minZ = -8;
-    let maxZ = 8;
+    let minX = -3.4;
+    let maxX = 4.8;
+    let minZ = -3.4;
+    let maxZ = 3.4;
     for (const p of panels) {
-      minX = Math.min(minX, p.x - 9.5);
-      maxX = Math.max(maxX, p.x + 9.5);
-      minZ = Math.min(minZ, p.z - 9.5);
-      maxZ = Math.max(maxZ, p.z + 9.5);
+      minX = Math.min(minX, p.x - 3.4);
+      maxX = Math.max(maxX, p.x + 4.8);
+      minZ = Math.min(minZ, p.z - 3.4);
+      maxZ = Math.max(maxZ, p.z + 3.4);
     }
     const cx = (minX + maxX) * 0.5;
     const cz = (minZ + maxZ) * 0.5;
@@ -163,8 +179,7 @@ export function createGrassField({
       attempts += 1;
       const radial = Math.sqrt(rand());
       const theta = rand() * Math.PI * 2;
-      // Softly feather density near outer 25% of field ellipse so there is no rectangular seam
-      if (radial > 0.75 && rand() > (1 - radial) / 0.25) continue;
+      if (radial > 0.55 && rand() > (1 - radial) / 0.45) continue;
 
       const x = cx + Math.cos(theta) * rx * radial;
       const z = cz + Math.sin(theta) * rz * radial;
@@ -172,14 +187,14 @@ export function createGrassField({
       let excluded = false;
       for (let i = 0; i < panels.length; i += 1) {
         const p = panels[i];
-        if (Math.abs(x - p.x) < 1.94 && Math.abs(z - p.z) < 1.94) {
+        if (Math.abs(x - p.x) < 1.88 && Math.abs(z - p.z) < 1.88) {
           excluded = true;
           break;
         }
       }
       if (excluded) continue;
 
-      if (Math.hypot(x - standPos.x, z - standPos.z) < 0.92) continue;
+      if (Math.hypot(x - standPos.x, z - standPos.z) < 0.85) continue;
       if (distToSegmentSq(x, z, 1.72, 0.56, standPos.x, standPos.z) < 0.055) continue;
 
       dummy.position.set(x, 0, z);
@@ -188,8 +203,9 @@ export function createGrassField({
         rand() * Math.PI * 2,
         (rand() - 0.5) * 0.18
       );
-      const scaleY = 0.65 + rand() * 0.85;
-      const scaleXZ = 0.8 + rand() * 0.55;
+      const edgeTaper = radial > 0.55 ? 1 - (radial - 0.55) / 0.45 : 1;
+      const scaleY = (0.55 + rand() * 0.70) * (0.25 + 0.75 * edgeTaper);
+      const scaleXZ = 0.75 + rand() * 0.5;
       dummy.scale.set(scaleXZ, scaleY, scaleXZ);
       dummy.updateMatrix();
       mesh.setMatrixAt(placed, dummy.matrix);
@@ -212,13 +228,15 @@ export function createGrassField({
   return {
     mesh,
     setExclusions,
-    update(elapsed, windStrength, visuals, sunDir) {
+    update(elapsed, windStrength = 1.0, visuals = {}, sunDir = null, sunColor = null, cloudiness = 0.1) {
       uniforms.uTime.value = elapsed;
       uniforms.uWindStrength.value = windStrength;
-      uniforms.uSnowFactor.value = visuals.snowFactor;
-      uniforms.uAutumnFactor.value = visuals.autumnFactor;
-      uniforms.uSpringFactor.value = visuals.springFactor;
+      uniforms.uSnowFactor.value = visuals.snowFactor ?? 0;
+      uniforms.uAutumnFactor.value = visuals.autumnFactor ?? 0;
+      uniforms.uSpringFactor.value = visuals.springFactor ?? 0;
       if (sunDir) uniforms.uSunDir.value.copy(sunDir);
+      if (sunColor) uniforms.uSunColor.value.copy(sunColor);
+      uniforms.uCloudiness.value = cloudiness;
     }
   };
 }

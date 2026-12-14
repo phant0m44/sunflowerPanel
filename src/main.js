@@ -12,6 +12,7 @@ import {
 } from './physics/solarMath.js';
 import { createTrackerScene } from './scene/trackerScene.js';
 import { createAnnualChart } from './ui/annualChart.js';
+import { createDailyPowerChart } from './ui/dailyPowerChart.js';
 import { bindUIControls } from './ui/controls.js';
 
 const state = {
@@ -28,7 +29,7 @@ const state = {
   ambientTemp: 28,
   albedo: 0.20,
   etaSTC: 0.21,
-  area: 10.0,
+  area: 18.0,
   panelCount: 1,
   showSolarRays: true,
 
@@ -58,6 +59,7 @@ function modeCodeForOLED() {
 const sceneCanvas = document.getElementById('scene-canvas');
 const chartCanvas = document.getElementById('annual-chart');
 const annualChart = createAnnualChart(chartCanvas);
+const dailyPowerChart = createDailyPowerChart(document.getElementById('daily-power-chart'));
 
 let ui = null;
 
@@ -89,6 +91,7 @@ function effectiveState() {
 function recomputeDailyAndAnnual(updateAnnual = true) {
   const eff = effectiveState();
   dailyMetricsCache = computeDailyMetrics(eff);
+  dailyPowerChart.render(eff);
   if (updateAnnual) {
     annualMetricsCache = computeAnnualComparison(eff);
     annualChart.render(annualMetricsCache, state.mode, state.seasonalN);
@@ -152,6 +155,7 @@ ui = bindUIControls(state, {
     if (annualMetricsCache) {
       annualChart.render(annualMetricsCache, state.mode, state.seasonalN);
     }
+    dailyPowerChart.refreshTheme();
   }
 });
 
@@ -189,6 +193,9 @@ function applyDayClimate(N) {
   state.ambientTemp = Math.round(10 - 15 * Math.cos((2 * Math.PI * (N - 18)) / 365));
   state.albedo = state.ambientTemp <= 0 ? 0.65 : 0.20;
 }
+
+let lastMarkerTime = -1;
+let lastMarkerPower = -1;
 
 function animate() {
   requestAnimationFrame(animate);
@@ -290,6 +297,16 @@ function animate() {
     batteryVoltage: batVoltage,
     batteryCurrentA: batCurrentA
   });
+
+  const netPowerPos = Math.max(0, inst.netPowerW);
+  if (
+    Math.abs(state.solarTime - lastMarkerTime) > 1e-4 ||
+    Math.abs(netPowerPos - lastMarkerPower) > 0.5
+  ) {
+    lastMarkerTime = state.solarTime;
+    lastMarkerPower = netPowerPos;
+    dailyPowerChart.setCurrentTime(state.solarTime, netPowerPos);
+  }
 
   ui.updateReadouts({
     solarPos,

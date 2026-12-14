@@ -100,13 +100,14 @@ export function createSolarRays() {
   const raysGroup = new THREE.Group();
   group.add(raysGroup);
 
-  const RAY_LEN = 8.2;
-  const beamGeo = new THREE.CylinderGeometry(0.11, 0.14, RAY_LEN, 12, 1, true);
+  const RAY_LEN = 9.6;
+  const beamGeo = new THREE.CylinderGeometry(0.24, 0.34, RAY_LEN, 16, 1, true);
   beamGeo.translate(0, RAY_LEN / 2, 0);
 
   const beamUniforms = {
     uTime: { value: 0 },
-    uStrength: { value: 1.0 }
+    uStrength: { value: 1.0 },
+    uSunColor: { value: new THREE.Color(0xffe8a3) }
   };
 
   const beamMat = new THREE.ShaderMaterial({
@@ -130,25 +131,28 @@ export function createSolarRays() {
     fragmentShader: `
       uniform float uTime;
       uniform float uStrength;
+      uniform vec3 uSunColor;
       varying vec2 vUv;
       varying vec3 vNormalView;
       varying vec3 vViewPos;
       void main() {
         vec3 n = normalize(vNormalView);
         vec3 v = normalize(vViewPos);
-        float edgeSoft = pow(max(0.0001, abs(dot(n, v))), 1.75);
-        float topFade = smoothstep(1.0, 0.58, vUv.y);
-        float bottomFade = smoothstep(0.0, 0.06, vUv.y);
-        float pulse = 0.55 + 0.45 * sin(vUv.y * 14.0 + uTime * 4.5);
-        float impactGlow = exp(-vUv.y * 10.0) * 0.55;
-        float alpha = edgeSoft * topFade * bottomFade * (0.28 * pulse + impactGlow) * uStrength;
-        vec3 col = mix(vec3(1.0, 0.78, 0.24), vec3(1.0, 0.97, 0.78), pulse * 0.6 + impactGlow);
+        float edgeSoft = pow(max(0.0001, abs(dot(n, v))), 2.8);
+        float topFade = smoothstep(1.0, 0.45, vUv.y);
+        float bottomFade = smoothstep(0.0, 0.08, vUv.y);
+        float f1 = 0.55 + 0.45 * sin(vUv.y * 10.0 + uTime * 2.4 + vUv.x * 6.2831);
+        float f2 = 0.55 + 0.45 * sin(vUv.y * 17.0 - uTime * 3.1 + vUv.x * 12.566);
+        float pulse = f1 * 0.65 + f2 * 0.35;
+        float impactGlow = exp(-vUv.y * 8.5) * 0.55;
+        float alpha = edgeSoft * topFade * bottomFade * (0.18 * pulse + impactGlow * 0.35) * uStrength;
+        vec3 col = mix(uSunColor, vec3(1.0, 0.98, 0.90), 0.35 * pulse + impactGlow * 0.5);
         gl_FragColor = vec4(col, alpha);
       }
     `
   });
 
-  const spotGeo = new THREE.PlaneGeometry(0.65, 0.65);
+  const spotGeo = new THREE.PlaneGeometry(1.1, 1.1);
   const spotMat = new THREE.MeshBasicMaterial({
     map: createGlowSpotTexture(),
     transparent: true,
@@ -255,7 +259,8 @@ export function createSolarRays() {
       panelTiltDeg,
       panelAzimuthDeg,
       cosTheta,
-      cloudiness
+      cloudiness,
+      sunColor
     }) {
       const beta = degToRad(panelTiltDeg);
       const gamma = degToRad(panelAzimuthDeg);
@@ -280,7 +285,11 @@ export function createSolarRays() {
 
       beamUniforms.uTime.value = elapsed;
       beamUniforms.uStrength.value = strength;
-      spotMat.opacity = 0.65 * strength;
+      if (sunColor) {
+        beamUniforms.uSunColor.value.copy(sunColor);
+        spotMat.color.copy(sunColor);
+      }
+      spotMat.opacity = 0.34 * strength;
 
       // Tangent basis of the panel glass plane
       panelU.set(Math.cos(gamma), 0, Math.sin(gamma)).normalize();

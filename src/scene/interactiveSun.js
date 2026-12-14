@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { degToRad, solarPosition, sunriseSunsetHours } from '../physics/solarMath.js';
 
-export const SKY_RADIUS = 38;
+export const SKY_RADIUS = 260;
 const DOME_CENTER = new THREE.Vector3(0, 1.4, 0);
 
 /**
@@ -49,7 +49,7 @@ export function createInteractiveSun({
   group.name = 'Interactive_Sun_System';
 
   // Core Sun sphere (HDR-bright for UnrealBloomPass, ignored by GTAO)
-  const sunGeo = new THREE.SphereGeometry(2.0, 32, 32);
+  const sunGeo = new THREE.SphereGeometry(10.5, 32, 32);
   const sunMat = new THREE.MeshBasicMaterial({
     color: 0xfff8d6,
     toneMapped: false,
@@ -57,6 +57,7 @@ export function createInteractiveSun({
     fog: false
   });
   const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+  sunMesh.renderOrder = 2;
   group.add(sunMesh);
 
   // Dual-layer corona glow sprites
@@ -69,7 +70,8 @@ export function createInteractiveSun({
     blending: THREE.AdditiveBlending
   });
   const coronaSprite = new THREE.Sprite(coronaMat);
-  coronaSprite.scale.set(10.5, 10.5, 1);
+  coronaSprite.scale.set(46, 46, 1);
+  coronaSprite.renderOrder = 3;
   sunMesh.add(coronaSprite);
 
   const outerGlowMat = new THREE.SpriteMaterial({
@@ -82,19 +84,20 @@ export function createInteractiveSun({
     blending: THREE.AdditiveBlending
   });
   const outerGlowSprite = new THREE.Sprite(outerGlowMat);
-  outerGlowSprite.scale.set(18.0, 18.0, 1);
+  outerGlowSprite.scale.set(88, 88, 1);
+  outerGlowSprite.renderOrder = 3;
   sunMesh.add(outerGlowSprite);
 
-  // Larger invisible hit sphere for easy mouse grabbing
+  // Larger invisible hit sphere for easy mouse grabbing at R=260m
   const hitMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(4.5, 16, 16),
+    new THREE.SphereGeometry(26, 16, 16),
     new THREE.MeshBasicMaterial({ visible: false })
   );
   sunMesh.add(hitMesh);
 
   // Invisible celestial dome for raycasting drag direction
   const domeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(SKY_RADIUS, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    new THREE.SphereGeometry(SKY_RADIUS, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.55),
     new THREE.MeshBasicMaterial({ visible: false, side: THREE.BackSide })
   );
   domeMesh.position.copy(DOME_CENTER);
@@ -104,23 +107,28 @@ export function createInteractiveSun({
   const arcGeo = new THREE.BufferGeometry();
   const arcMat = new THREE.LineDashedMaterial({
     color: 0xfbbf24,
-    dashSize: 0.9,
-    gapSize: 0.45,
+    dashSize: 5.5,
+    gapSize: 3.0,
     transparent: true,
-    opacity: 0.78
+    opacity: 0.78,
+    fog: false
   });
   const arcLine = new THREE.Line(arcGeo, arcMat);
+  arcLine.renderOrder = 1;
   group.add(arcLine);
 
   // Horizon sunrise/sunset markers
-  const markerGeo = new THREE.SphereGeometry(0.36, 14, 14);
+  const markerGeo = new THREE.SphereGeometry(2.2, 14, 14);
   const markerMat = new THREE.MeshBasicMaterial({
     color: 0xf59e0b,
     transparent: true,
-    opacity: 0.75
+    opacity: 0.78,
+    fog: false
   });
   const sunriseMarker = new THREE.Mesh(markerGeo, markerMat);
   const sunsetMarker = new THREE.Mesh(markerGeo, markerMat);
+  sunriseMarker.renderOrder = 1;
+  sunsetMarker.renderOrder = 1;
   group.add(sunriseMarker, sunsetMarker);
 
   let currentLat = 50.45;
@@ -216,8 +224,8 @@ export function createInteractiveSun({
     if (nextHover !== isHovered) {
       isHovered = nextHover;
       domElement.style.cursor = isHovered ? 'grab' : '';
-      const s = isHovered ? 12.6 : 10.5;
-      const os = isHovered ? 21.0 : 18.0;
+      const s = isHovered ? 54 : 46;
+      const os = isHovered ? 102 : 88;
       coronaSprite.scale.set(s, s, 1);
       outerGlowSprite.scale.set(os, os, 1);
     }
@@ -242,7 +250,7 @@ export function createInteractiveSun({
     currentLat = latDeg;
     currentDay = N;
     const { sunrise, sunset } = sunriseSunsetHours(latDeg, N);
-    const segments = 64;
+    const segments = 96;
     const pts = [];
     for (let i = 0; i <= segments; i += 1) {
       const t = sunrise + ((sunset - sunrise) * i) / segments;
