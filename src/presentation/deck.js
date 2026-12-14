@@ -15,9 +15,9 @@ const BLOCKS = [
     name: 'Наукова основа',
     minutes: 3,
     slides: [
-      { n: 3, minutes: 1, title: 'Базова стаття' },
-      { n: 4, minutes: 1, title: 'Астрономія і радіація' },
-      { n: 5, minutes: 1, title: 'Оптимізація та гіпотеза' }
+      { n: 3, minutes: 1, title: 'Вхідні параметри' },
+      { n: 4, minutes: 0.75, title: 'Гіпотеза' },
+      { n: 5, minutes: 1.25, title: 'Математична модель' }
     ]
   },
   {
@@ -26,29 +26,36 @@ const BLOCKS = [
     minutes: 4.5,
     slides: [
       { n: 6, minutes: 3, title: 'Живий 3D-симулятор' },
-      { n: 7, minutes: 1.5, title: 'Привід і панель' }
+      { n: 7, minutes: 0.75, title: 'Привід і керування' },
+      { n: 8, minutes: 0.75, title: 'Панель і добова генерація' }
     ]
   },
   {
     id: 4,
     name: 'Перевірка моделі',
     minutes: 2,
-    slides: [{ n: 8, minutes: 2, title: 'Валідація моделі' }]
+    slides: [{ n: 9, minutes: 2, title: 'Валідація моделі' }]
   },
   {
     id: 5,
     name: "Що ми з'ясували",
     minutes: 2,
     slides: [
-      { n: 9, minutes: 1, title: 'Досліди з моделлю' },
-      { n: 10, minutes: 1, title: 'Висновки' }
+      { n: 10, minutes: 0.6, title: 'Частота регулювання' },
+      { n: 11, minutes: 0.5, title: 'Хмарність і температура' },
+      { n: 12, minutes: 0.45, title: 'Оптимальні кути по містах' },
+      { n: 13, minutes: 0.45, title: 'Висновки' }
     ]
   },
   {
     id: 6,
     name: 'Підсумок і джерела',
     minutes: 1.5,
-    slides: [{ n: 11, minutes: 1.5, title: 'Застосування та джерела' }]
+    slides: [
+      { n: 14, minutes: 0.75, title: 'Застосування та межі' },
+      { n: 15, minutes: 0.5, title: 'Джерела' },
+      { n: 16, minutes: 0.25, title: 'Дякуємо за увагу' }
+    ]
   }
 ];
 
@@ -59,7 +66,7 @@ for (const block of BLOCKS) {
   }
 }
 
-const TOTAL_SLIDES = 11;
+const TOTAL_SLIDES = 16;
 
 export function initDeck({ onEnterSlide } = {}) {
   const slideEls = Array.from(document.querySelectorAll('.slide'));
@@ -302,6 +309,16 @@ export function initDeck({ onEnterSlide } = {}) {
       } catch {
         /* Cross-origin guard */
       }
+    });
+  }
+
+  const demoChip = document.getElementById('demo-plan-chip');
+  const demoToggle = document.getElementById('demo-plan-toggle');
+  if (demoChip && demoToggle) {
+    demoToggle.addEventListener('click', () => {
+      const collapsed = demoChip.dataset.collapsed === 'true';
+      demoChip.dataset.collapsed = String(!collapsed);
+      demoToggle.setAttribute('aria-expanded', String(collapsed));
     });
   }
 

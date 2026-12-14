@@ -6,6 +6,7 @@ import {
   computeCityTiltTable,
   computeCloudEffect,
   computeDailyProfiles,
+  computeModeComparison,
   computeMotorEnergy,
   computeTempSnow,
   computeValidation,
@@ -36,6 +37,12 @@ test('computeCityTiltTable computes Kyiv yearly and seasonal tilts', () => {
   assert.equal(kyiv.year, 39);
   assert.ok(kyiv.quarters[0] > kyiv.quarters[1]);
   assert.ok(kyiv.quarters[3] > kyiv.quarters[2]);
+  assert.ok(kyiv.cloudTilts.c10 >= kyiv.cloudTilts.c40);
+  assert.ok(kyiv.cloudTilts.c40 >= kyiv.cloudTilts.c80);
+
+  const modes = computeModeComparison(KYIV_LAT, 0.4);
+  assert.ok(modes.fixed.kwh < modes.seasonal4.kwh);
+  assert.ok(modes.seasonal4.kwh < modes.twoAxis.kwh);
 });
 
 test('computeDailyProfiles returns summer and winter profiles', () => {

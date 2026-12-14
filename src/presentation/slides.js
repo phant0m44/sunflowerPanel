@@ -21,6 +21,7 @@ import {
   computeCityTiltTable,
   computeCloudEffect,
   computeDailyProfiles,
+  computeModeComparison,
   computeMotorEnergy,
   computeTempSnow,
   computeValidation,
@@ -42,17 +43,37 @@ export function initSlides() {
 
   const winterTilts = cityTable.flatMap((c) => [c.quarters[0], c.quarters[3]]);
   const summerTilts = cityTable.flatMap((c) => [c.quarters[1], c.quarters[2]]);
+  const winterRange = `${Math.min(...winterTilts)}–${Math.max(...winterTilts)}°`;
+  const summerRange = `${Math.min(...summerTilts)}–${Math.max(...summerTilts)}°`;
   const wEl = document.getElementById('s2-winter-range');
   const sEl = document.getElementById('s2-summer-range');
-  if (wEl) wEl.textContent = `Зима: ${Math.min(...winterTilts)}–${Math.max(...winterTilts)}°`;
-  if (sEl) sEl.textContent = `Літо: ${Math.min(...summerTilts)}–${Math.max(...summerTilts)}°`;
+  if (wEl) wEl.textContent = `Зима: ${winterRange}`;
+  if (sEl) sEl.textContent = `Літо: ${summerRange}`;
 
-  renderSunArcsDiagram(document.getElementById('s2-sun-diagram'));
+  const s2Diag = document.getElementById('s2-sun-diagram');
+  const s2Caption = document.getElementById('s2-season-caption');
+  const s2Toggle = document.getElementById('s2-season-toggle');
 
-  /* Slide 4: Hottel constants from solarMath.js */
-  const s4Hottel = document.getElementById('s4-hottel-params');
-  if (s4Hottel) {
-    s4Hottel.textContent = `a₀ = ${HOTTEL_A0}, a₁ = ${HOTTEL_A1}, k = ${HOTTEL_K}`;
+  function updateSlide2Season(season) {
+    renderSunArcsDiagram(s2Diag, season);
+    if (!s2Caption) return;
+    if (season === 'winter') {
+      s2Caption.textContent = `Зимою Сонце низько: для України (φ = 45°–52°) оптимальний нахил панелі становить ${winterRange}.`;
+    } else {
+      s2Caption.textContent = `Влітку Сонце високо: для України (φ = 45°–52°) оптимальний нахил панелі становить ${summerRange}.`;
+    }
+  }
+
+  updateSlide2Season('winter');
+  if (s2Toggle) {
+    s2Toggle.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-season]');
+      if (!btn) return;
+      s2Toggle.querySelectorAll('button[data-season]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      updateSlide2Season(btn.dataset.season);
+    });
   }
 
   /* Slide 7: Motor & panel specs + lazy charts */
@@ -61,7 +82,7 @@ export function initSlides() {
 
   const s7MotorNote = document.getElementById('s7-motor-note');
   if (s7MotorNote) {
-    s7MotorNote.textContent = `×${Math.round(motorData.ratio)} менше; ${motorData.seasonalDailyWh.toFixed(1)} Вт·год/день проти ${Math.round(motorData.twoAxisSummerWh)}/${Math.round(motorData.twoAxisWinterWh)} Вт·год/день (літо/зима)`;
+    s7MotorNote.textContent = `у ${Math.round(motorData.ratio)} разів менше: сезонний ${motorData.seasonal4.toFixed(2)} кВт·год/рік (${motorData.seasonalDailyWh.toFixed(1)} Вт·год/день) проти двовісного ${motorData.twoAxis.toFixed(1)} кВт·год/рік`;
   }
 
   const s7Noct = document.getElementById('s7-noct-chip');
@@ -79,6 +100,15 @@ export function initSlides() {
   if (s7WinterLeg) {
     s7WinterLeg.textContent = `Зима (N=${dailyProfiles.winter.dayOfYear}, ${dailyProfiles.winter.ambientTemp}°C, ρ=${dailyProfiles.winter.albedo.toFixed(2)}, β=${dailyProfiles.winter.beta}°): ${dailyProfiles.winter.dailyKwh.toFixed(1)} кВт·год/день · пік ${Math.round(dailyProfiles.winter.peakW)} Вт`;
   }
+
+  const s8SummerKpi = document.getElementById('s8-panel-summer-kpi');
+  const s8SummerSub = document.getElementById('s8-panel-summer-sub');
+  const s8WinterKpi = document.getElementById('s8-panel-winter-kpi');
+  const s8WinterSub = document.getElementById('s8-panel-winter-sub');
+  if (s8SummerKpi) s8SummerKpi.textContent = `${dailyProfiles.summer.dailyKwh.toFixed(1)} кВт·год`;
+  if (s8SummerSub) s8SummerSub.textContent = `за день · пік ${Math.round(dailyProfiles.summer.peakW)} Вт`;
+  if (s8WinterKpi) s8WinterKpi.textContent = `${dailyProfiles.winter.dailyKwh.toFixed(1)} кВт·год`;
+  if (s8WinterSub) s8WinterSub.textContent = `за день · пік ${Math.round(dailyProfiles.winter.peakW)} Вт`;
 
   registerChart('motor', () => createMotorChart(document.getElementById('chart-motor'), motorData));
   registerChart('daily', () => createDailyChart(document.getElementById('chart-daily'), dailyProfiles));
@@ -130,8 +160,8 @@ export function initSlides() {
           <td>${r.name}</td>
           <td class="num">${r.article}</td>
           <td class="num">${r.c0}</td>
-          <td class="num col-hl">${r.c40}</td>
-          <td class="num">${r.dev}</td>
+          <td class="num">${r.c40}</td>
+          <td class="num col-hl">${r.dev}</td>
         </tr>`
       )
       .join('');
@@ -145,22 +175,23 @@ export function initSlides() {
     Math.abs(val.c40.gainPct - ARTICLE.gainPct)
   ).toFixed(1);
 
-  const s8Abs = document.getElementById('s8-explain-abs');
-  if (s8Abs) {
-    s8Abs.textContent = `У статті не вказано коефіцієнти прозорості атмосфери (a₀, a₁, k). У нашому коді закладено ясне небо Hottel (a₀ = ${HOTTEL_A0}, a₁ = ${HOTTEL_A1}, k = ${HOTTEL_K}, видимість ~23 км), тому при C = 0% абсолютні значення вищі; при C = 40% відхилення від статті становить від ${minDev}% до ${maxDev}%.`;
+  const s8Bullets = document.getElementById('s8-bullets');
+  if (s8Bullets) {
+    s8Bullets.innerHTML = `
+      <li><strong>Прозорість атмосфери:</strong> у статті не задано (a₀, a₁, k); модель Готтеля (a₀ = ${HOTTEL_A0}, a₁ = ${HOTTEL_A1}, k = ${HOTTEL_K}) описує ясне небо (~23 км), тому при C = 0% значення вищі.</li>
+      <li><strong>Збіг при C = 40%:</strong> врахування середньої хмарності наближає модель до статті з похибкою від ${minDev}% до ${maxDev}%.</li>
+      <li><strong>Відносний приріст (15° → 30°):</strong> розбіжність менша за 1 п.п. (${maxRelDiff} п.п.), що підтверджує модель Ліу–Джордана.</li>
+    `;
   }
 
-  const s8Rel = document.getElementById('s8-explain-rel');
-  if (s8Rel) {
-    s8Rel.textContent = `Відносний приріст від зміни кута (15° → 30°) збігається зі статтею в межах ${maxRelDiff} п.п. (менше 1 п.п.), що підтверджує коректність геометрії падіння променів і моделі Liu & Jordan.`;
-  }
-
-  /* Slide 9: Interactive city + cloudiness experiments */
+  /* Slides 10 & 11: Interactive city + cloudiness experiments */
   const expState = {
     cityId: 'kyiv',
     lat: KYIV_LAT,
     cloudiness: 0.4
   };
+  let activeSlide = 1;
+  const dirtyCharts = new Set();
 
   function getExpData() {
     const annual = annualComparison(expState.lat, expState.cloudiness);
@@ -189,37 +220,53 @@ export function initSlides() {
     if (alb) alb.textContent = `+${tempSnow.albedoGainPct.toFixed(1)}% за день`;
   }
 
-  const cityHost = document.getElementById('s9-city-chips');
-  if (cityHost) {
-    cityHost.innerHTML = UKRAINE_CITIES.map((c) => {
-      const shortName = c.name.split(' / ')[0];
-      return `<button type="button" class="m3-chip" data-city="${c.id}" aria-pressed="${c.id === expState.cityId}">${shortName} ${c.lat.toFixed(2)}°</button>`;
-    }).join('');
+  const cityHosts = ['s10-city-chips', 's11-exp-city-chips']
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
 
-    cityHost.addEventListener('click', (e) => {
+  function syncExpControls() {
+    for (const host of cityHosts) {
+      host.querySelectorAll('button[data-city]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.city === expState.cityId));
+      });
+    }
+    for (const grp of cloudGroups) {
+      grp.querySelectorAll('button[data-cloud]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(Number(b.dataset.cloud) === expState.cloudiness));
+      });
+    }
+  }
+
+  const cityMarkup = UKRAINE_CITIES.map((c) => {
+    const shortName = c.name.split(' / ')[0];
+    return `<button type="button" class="m3-chip" data-city="${c.id}" aria-pressed="${c.id === expState.cityId}">${shortName} ${c.lat.toFixed(2)}°</button>`;
+  }).join('');
+
+  for (const host of cityHosts) {
+    host.innerHTML = cityMarkup;
+    host.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-city]');
       if (!btn) return;
       const city = UKRAINE_CITIES.find((c) => c.id === btn.dataset.city);
       if (!city) return;
       expState.cityId = city.id;
       expState.lat = city.lat;
-      cityHost.querySelectorAll('button[data-city]').forEach((b) => {
-        b.setAttribute('aria-pressed', String(b === btn));
-      });
-      refreshSlide9Charts();
+      syncExpControls();
+      refreshExpCharts();
     });
   }
 
-  const cloudGroup = document.getElementById('s9-cloud-group');
-  if (cloudGroup) {
-    cloudGroup.addEventListener('click', (e) => {
+  const cloudGroups = ['s10-cloud-group', 's11-exp-cloud-group']
+    .map((id) => document.getElementById(id))
+    .filter(Boolean);
+
+  for (const grp of cloudGroups) {
+    grp.addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-cloud]');
       if (!btn) return;
       expState.cloudiness = Number(btn.dataset.cloud);
-      cloudGroup.querySelectorAll('button[data-cloud]').forEach((b) => {
-        b.setAttribute('aria-pressed', String(b === btn));
-      });
-      refreshSlide9Charts();
+      syncExpControls();
+      refreshExpCharts();
     });
   }
 
@@ -238,25 +285,31 @@ export function initSlides() {
     return createCloudChart(document.getElementById('chart-cloud'), cloudRows);
   });
 
-  function refreshSlide9Charts() {
+  function refreshExpCharts() {
     const { cloudRows, tempSnow } = getExpData();
     updateSlide9SideMetrics(cloudRows, tempSnow);
-    recreateChart('annual');
-    recreateChart('cloud');
+    if (activeSlide === 10) {
+      recreateChart('annual');
+      dirtyCharts.delete('annual');
+      dirtyCharts.add('cloud');
+    } else if (activeSlide === 11) {
+      recreateChart('cloud');
+      dirtyCharts.delete('cloud');
+      dirtyCharts.add('annual');
+    } else {
+      dirtyCharts.add('annual');
+      dirtyCharts.add('cloud');
+    }
   }
 
-  /* Slide 10: Conclusions & city optimal tilt table */
+  /* Slide 11 & 12: City optimal tilt table, mode comparison & conclusions */
   const kyivAnnual = annualComparison(KYIV_LAT, 0.4);
   const kyivSum = saturationSummary(kyivAnnual);
+  const modeCmp = computeModeComparison(KYIV_LAT, 0.4);
 
-  const s10Angles = document.getElementById('s10-angles-summary');
-  if (s10Angles) {
-    s10Angles.textContent = `Влітку ${Math.min(...summerTilts)}–${Math.max(...summerTilts)}° · Взимку ${Math.min(...winterTilts)}–${Math.max(...winterTilts)}°`;
-  }
-
-  const s10Body = document.getElementById('s10-tbody');
-  if (s10Body) {
-    s10Body.innerHTML = cityTable
+  const s11Body = document.getElementById('s11-tbody');
+  if (s11Body) {
+    s11Body.innerHTML = cityTable
       .map(
         (c) => `
         <tr>
@@ -267,29 +320,61 @@ export function initSlides() {
           <td class="num">${c.quarters[1]}°</td>
           <td class="num">${c.quarters[2]}°</td>
           <td class="num">${c.quarters[3]}°</td>
+          <td class="num col-hl">${c.cloudTilts.c10}° → ${c.cloudTilts.c40}° → ${c.cloudTilts.c80}°</td>
         </tr>`
       )
       .join('');
   }
 
-  const s10Home = document.getElementById('s10-rec-home');
-  if (s10Home) {
-    s10Home.textContent = `Сезонний нахил 4×/рік: проста механіка, мізерні витрати приводу (${motorData.seasonal4.toFixed(2)} кВт·год/рік) і захисні режими «Шторм 0°» та «Скидання снігу 80°».`;
+  const s11Fixed = document.getElementById('s11-fixed-kwh');
+  const s11S4 = document.getElementById('s11-s4-kwh');
+  const s11S4Sub = document.getElementById('s11-s4-sub');
+  const s112a = document.getElementById('s11-2a-kwh');
+  const s112aSub = document.getElementById('s11-2a-sub');
+  if (s11Fixed && modeCmp.fixed) {
+    s11Fixed.textContent = `${Math.round(modeCmp.fixed.kwh)} кВт·год/рік`;
+  }
+  if (s11S4 && modeCmp.seasonal4) {
+    s11S4.textContent = `${Math.round(modeCmp.seasonal4.kwh)} кВт·год (+${modeCmp.seasonal4.gainPct.toFixed(1)}%)`;
+  }
+  if (s11S4Sub) {
+    s11S4Sub.textContent = `Привід: ${motorData.seasonal4.toFixed(2)} кВт·год/рік · проста механіка.`;
+  }
+  if (s112a && modeCmp.twoAxis) {
+    s112a.textContent = `${Math.round(modeCmp.twoAxis.kwh)} кВт·год (+${modeCmp.twoAxis.gainPct.toFixed(1)}%)`;
+  }
+  if (s112aSub) {
+    s112aSub.textContent = `Привід: ${motorData.twoAxis.toFixed(1)} кВт·год/рік · максимум генерації.`;
   }
 
-  const s10Two = document.getElementById('s10-rec-2axis');
-  if (s10Two) {
-    s10Two.textContent = `2-вісний трекер: +${kyivSum.twoAxisGain.toFixed(1)}% чистої генерації проти фіксованого кута, але значно вища вартість, складність обслуговування та витрати мотора (${motorData.twoAxis.toFixed(1)} кВт·год/рік).`;
-  }
+  const s12Gain = document.getElementById('s12-2a-gain');
+  const s12Motor = document.getElementById('s12-s4-motor');
+  if (s12Gain) s12Gain.textContent = `+${kyivSum.twoAxisGain.toFixed(1)}%`;
+  if (s12Motor) s12Motor.textContent = `~${motorData.seasonal4.toFixed(2)} кВт·год/рік`;
 
   return {
     onEnterSlide(slideNum) {
+      activeSlide = slideNum;
       if (slideNum === 7) {
         ensureChart('motor');
+      } else if (slideNum === 8) {
         ensureChart('daily');
-      } else if (slideNum === 9) {
-        ensureChart('annual');
-        ensureChart('cloud');
+      } else if (slideNum === 10) {
+        if (dirtyCharts.has('annual')) {
+          recreateChart('annual');
+          dirtyCharts.delete('annual');
+        } else {
+          ensureChart('annual');
+        }
+      } else if (slideNum === 11) {
+        const { cloudRows, tempSnow } = getExpData();
+        updateSlide9SideMetrics(cloudRows, tempSnow);
+        if (dirtyCharts.has('cloud')) {
+          recreateChart('cloud');
+          dirtyCharts.delete('cloud');
+        } else {
+          ensureChart('cloud');
+        }
       }
     }
   };

@@ -335,7 +335,7 @@ export function createAnnualSlideChart(canvas, results, extra4to52) {
         }
       ]
     },
-    plugins: [saturationBandPlugin, valueLabelsPlugin],
+    plugins: [valueLabelsPlugin],
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -344,10 +344,6 @@ export function createAnnualSlideChart(canvas, results, extra4to52) {
       layout: { padding: { top: 26 } },
       plugins: {
         legend: { display: false },
-        saturationBand: {
-          enabled: true,
-          label: `полка насичення: +${extra4to52.toFixed(1)} п.п.`
-        },
         valueLabels: {
           datasetIndex: 0,
           labels: barLabels,

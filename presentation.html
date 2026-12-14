@@ -1,792 +1,855 @@
 <!doctype html>
 <html lang="uk" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SunflowerPower — Презентація захисту проєкту</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap"
-      rel="stylesheet"
-    />
-    <script type="module" src="/src/presentation/main.js"></script>
-  </head>
-  <body class="is-booting">
-    <div class="deck-viewport">
-      <div class="deck-stage" id="deck-stage">
-        <header class="deck-progress" id="deck-progress" aria-label="Прогрес презентації"></header>
 
-        <main class="deck-slides" id="deck-slides">
-          <!-- Slide 1: Title & Team -->
-          <section class="slide" data-slide="1" data-title="Титул і команда">
-            <div class="slide-body slide-1-layout">
-              <div class="hero-grid">
-                <div class="hero-copy stagger" style="--i: 0">
-                  <span class="pill pill--primary">Альтернативна енергетика</span>
-                  <h1 class="hero-title">SunflowerPower</h1>
-                  <p class="hero-subtitle">
-                    Оптимальний кут нахилу сонячних панелей в різні пори року
-                  </p>
-                </div>
-                <div class="card hero-media-card stagger" style="--i: 1">
-                  <img
-                    src="./slides/panel_render.jpg"
-                    alt="3D-рендер сонячної панелі SunflowerPower"
-                    class="hero-render-img"
-                  />
-                </div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SunflowerPower — Презентація захисту проєкту</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap"
+    rel="stylesheet" />
+  <script type="module" src="/src/presentation/main.js"></script>
+</head>
+
+<body class="is-booting">
+  <div class="deck-viewport">
+    <div class="deck-stage" id="deck-stage">
+      <header class="deck-progress" id="deck-progress" aria-label="Прогрес презентації"></header>
+
+      <main class="deck-slides" id="deck-slides">
+        <!-- Slide 1: Title & Team -->
+        <section class="slide" data-slide="1" data-title="Титул і команда">
+          <div class="slide-body slide-1-layout">
+            <div class="hero-grid">
+              <div class="hero-copy stagger" style="--i: 0">
+                <span class="pill pill--primary">Альтернативна енергетика</span>
+                <h1 class="hero-title">SunflowerPower</h1>
+                <p class="hero-subtitle">
+                  Оптимальний кут нахилу сонячних панелей в різні пори року
+                </p>
               </div>
-
-              <div class="team-grid stagger" style="--i: 2">
-                <div class="card card--high team-card">
-                  <span class="team-avatar" aria-hidden="true">КА</span>
-                  <div>
-                    <div class="team-name">Кулінок Арсеній</div>
-                    <div class="team-role">Валідація моделі</div>
-                  </div>
-                </div>
-                <div class="card card--high team-card">
-                  <span class="team-avatar team-avatar--sec" aria-hidden="true">МС</span>
-                  <div>
-                    <div class="team-name">Моруга Святослав</div>
-                    <div class="team-role">Перевірка даних</div>
-                  </div>
-                </div>
-                <div class="card card--high team-card">
-                  <span class="team-avatar" aria-hidden="true">ПМ</span>
-                  <div>
-                    <div class="team-name">Попов Михайло</div>
-                    <div class="team-role">Стаття та теорія</div>
-                  </div>
-                </div>
-                <div class="card card--high team-card">
-                  <span class="team-avatar team-avatar--sec" aria-hidden="true">РМ</span>
-                  <div>
-                    <div class="team-name">Рижевський Максим</div>
-                    <div class="team-role">Математична модель та електроніка</div>
-                  </div>
-                </div>
-                <div class="card card--high team-card">
-                  <span class="team-avatar" aria-hidden="true">СВ</span>
-                  <div>
-                    <div class="team-name">Слівінський Віталій</div>
-                    <div class="team-role">3D-модель та код</div>
-                  </div>
-                </div>
-                <div class="card card--high team-card">
-                  <span class="team-avatar team-avatar--sec" aria-hidden="true">ТЗ</span>
-                  <div>
-                    <div class="team-name">Тимощук Злата</div>
-                    <div class="team-role">Досліди та аналіз</div>
-                  </div>
-                </div>
-                <div class="card card--high team-card">
-                  <span class="team-avatar" aria-hidden="true">ЯЕ</span>
-                  <div>
-                    <div class="team-name">Ярослава Ерік</div>
-                    <div class="team-role">Пошук інформації</div>
-                  </div>
-                </div>
+              <div class="card hero-media-card stagger" style="--i: 1">
+                <img src="./slides/panel_render.jpg" alt="3D-рендер сонячної панелі SunflowerPower"
+                  class="hero-render-img" />
               </div>
             </div>
-          </section>
 
-          <!-- Slide 2: Problem -->
-          <section class="slide" data-slide="2" data-title="Проблема">
-            <header class="slide-header">
-              <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 1 · Команда і проблема</span>
-                <span class="pill pill--speaker">Спікер: Ярослава Ерік</span>
-              </div>
-              <h2 class="slide-title">Чому фіксований нахил втрачає енергію, а 2-вісні трекери дорогі</h2>
-            </header>
-            <div class="slide-body grid-2-problem">
-              <div class="col-stack">
-                <div class="card card--accent stagger" style="--i: 0">
-                  <div class="kpi kpi--xl mono">−5%</div>
-                  <p class="lead-text">
-                    Фіксовані панелі на дахах під кутом <strong>15°</strong> втрачають від <strong>5%</strong> річної енергії навіть проти фіксованого оптимуму (<strong>30°–45°</strong>).
-                  </p>
-                  <p class="body-muted">
-                    2-вісні трекери дають максимум енергії, але дорогі в обслуговуванні та витрачають енергію на постійну роботу моторів.
-                  </p>
-                  <div class="metric-callout mono" id="s2-kyiv-loss">
-                    Для Києва за нашою моделлю: обчислення...
-                  </div>
-                </div>
-                <div class="card card--high stagger" style="--i: 1">
-                  <h3 class="card-title">Оптимум для України (\(\varphi = 45^\circ\text{–}52^\circ\) пн. ш.)</h3>
-                  <div class="season-badges" id="s2-season-ranges">
-                    <span class="pill pill--secondary mono" id="s2-winter-range">Зима: —</span>
-                    <span class="pill pill--primary mono" id="s2-summer-range">Літо: —</span>
-                  </div>
-                  <p class="body-muted">
-                    Різниця висоти Сонця між зимовим і літнім сонцестоянням становить \(\approx 47^\circ\), тому єдиний кут не може бути оптимальним цілий рік.
-                  </p>
-                </div>
-              </div>
-
-              <div class="col-stack">
-                <div class="card diagram-card stagger" style="--i: 1">
-                  <div id="s2-sun-diagram" class="svg-host"></div>
-                </div>
-                <div class="grid-3 stagger" style="--i: 2">
-                  <div class="card card--high compare-mini">
-                    <div class="compare-head">
-                      <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M3 18h18M5 18l4-8 10 3-3 5" />
-                      </svg>
-                      <span>Фіксована СЕС</span>
-                    </div>
-                    <p class="mini-desc">Дешева, без моторів, але втрати взимку та влітку.</p>
-                  </div>
-                  <div class="card card--secondary compare-mini">
-                    <div class="compare-head">
-                      <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 17l7-9 9 4-4 5M12 4v3M19 6l-2 2M5 6l2 2" />
-                      </svg>
-                      <span>Сезонний нахил</span>
-                    </div>
-                    <p class="mini-desc">Оптимальний баланс генерації, витрат і механіки.</p>
-                  </div>
-                  <div class="card card--high compare-mini">
-                    <div class="compare-head">
-                      <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1" />
-                      </svg>
-                      <span>2-вісний трекер</span>
-                    </div>
-                    <p class="mini-desc">Максимум енергії, але складна механіка і витрати приводу.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Slide 3: Reference Article -->
-          <section class="slide" data-slide="3" data-title="Базова стаття">
-            <header class="slide-header">
-              <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 2 · Наукова основа</span>
-                <span class="pill pill--speaker">Спікер: Попов Михайло</span>
-              </div>
-              <h2 class="slide-title">Базова наукова стаття: Baracu, Croitoru, Badea (2014)</h2>
-            </header>
-            <div class="slide-body col-stack">
-              <div class="card card--high object-banner stagger" style="--i: 0">
+            <div class="team-grid stagger" style="--i: 2">
+              <div class="card card--high team-card">
+                <span class="team-avatar" aria-hidden="true">КА</span>
                 <div>
-                  <div class="card-title">Об'єкт дослідження: Passive House «POLITEHNICA» (Бухарест)</div>
-                  <p class="body-muted">
-                    Координати \(44.44^\circ\) пн. ш., \(26.05^\circ\) сх. д., висота \(76.6\text{ м}\) · 26 PV-панелей під кутом \(15^\circ\) · погодинний аналітичний розрахунок за 2012 рік.
-                  </p>
+                  <div class="team-name">Кулінок Арсеній</div>
+                  <div class="team-role">Валідація моделі</div>
                 </div>
-                <span class="pill pill--tonal mono">U.P.B. Sci. Bull., Series C, Vol. 76, Iss. 4</span>
               </div>
-
-              <div class="grid-2x2">
-                <div class="card stagger" style="--i: 1">
-                  <div class="result-num mono">1 · Схилення Сонця</div>
-                  <div class="kpi mono">&lt; 5% похибки</div>
-                  <p class="body-muted">
-                    Автори порівняли 8 математичних моделей схилення \(\delta\) і показали, що проста формула <strong>Cooper</strong> дає похибку менше \(5\%\) при мінімальній складності.
-                  </p>
+              <div class="card card--high team-card">
+                <span class="team-avatar team-avatar--sec" aria-hidden="true">МС</span>
+                <div>
+                  <div class="team-name">Моруга Святослав</div>
+                  <div class="team-role">Перевірка даних</div>
                 </div>
-                <div class="card stagger" style="--i: 2">
-                  <div class="result-num mono">2 · Горизонтальна радіація</div>
-                  <div class="kpi mono">142 Вт/м²</div>
-                  <p class="body-muted">
-                    Середньорічна горизонтальна радіація становить \(142\text{ Вт/м}^2\): у холодний сезон <strong>80 Вт/м²</strong>, у теплий сезон <strong>204 Вт/м²</strong>.
-                  </p>
+              </div>
+              <div class="card card--high team-card">
+                <span class="team-avatar" aria-hidden="true">ПМ</span>
+                <div>
+                  <div class="team-name">Попов Михайло</div>
+                  <div class="team-role">Стаття та теорія</div>
                 </div>
-                <div class="card stagger" style="--i: 3">
-                  <div class="result-num mono">3 · Річна енергія при 15°</div>
-                  <div class="kpi mono">1360 кВт·год/м²</div>
-                  <p class="body-muted">
-                    Накопичена енергія на поверхні під кутом \(15^\circ\), а перехід до оптимальних кутів \(30^\circ\text{–}45^\circ\) дає приріст <strong>+5%</strong>.
-                  </p>
+              </div>
+              <div class="card card--high team-card">
+                <span class="team-avatar team-avatar--sec" aria-hidden="true">РМ</span>
+                <div>
+                  <div class="team-name">Рижевський Максим</div>
+                  <div class="team-role">Математична модель та електроніка</div>
                 </div>
-                <div class="card card--warn stagger" style="--i: 4">
-                  <div class="result-num mono">4 · Обмеження статті</div>
-                  <div class="kpi">Лише чиста радіація</div>
-                  <p class="body-muted">
-                    Не враховано температуру комірок і ККД панелей, хмарність атмосфери, а перебір кутів виконано з грубим кроком \(15^\circ\).
-                  </p>
+              </div>
+              <div class="card card--high team-card">
+                <span class="team-avatar" aria-hidden="true">СВ</span>
+                <div>
+                  <div class="team-name">Слівінський Віталій</div>
+                  <div class="team-role">3D-модель та код</div>
+                </div>
+              </div>
+              <div class="card card--high team-card">
+                <span class="team-avatar team-avatar--sec" aria-hidden="true">ТЗ</span>
+                <div>
+                  <div class="team-name">Тимощук Злата</div>
+                  <div class="team-role">Досліди та аналіз</div>
+                </div>
+              </div>
+              <div class="card card--high team-card">
+                <span class="team-avatar" aria-hidden="true">ЯЕ</span>
+                <div>
+                  <div class="team-name">Ярослава Ерік</div>
+                  <div class="team-role">Пошук інформації</div>
                 </div>
               </div>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <!-- Slide 4: Math Model -->
-          <section class="slide" data-slide="4" data-title="Астрономія і радіація">
-            <header class="slide-header">
-              <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 2 · Наукова основа</span>
-                <span class="pill pill--speaker">Спікер: Попов Михайло</span>
+        <!-- Slide 2: Problem -->
+        <section class="slide" data-slide="2" data-title="Проблема">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 1 · Команда і проблема</span>
+              <span class="pill pill--speaker">Спікер: Ярослава Ерік</span>
+            </div>
+            <h2 class="slide-title">Чому фіксований нахил втрачає енергію, а 2-вісні трекери дорогі</h2>
+          </header>
+          <div class="slide-body grid-2-problem">
+            <div class="col-stack">
+              <div class="card card--accent stagger" style="--i: 0">
+                <div class="kpi-kicker">Втрати енергії при фіксованому куті даху 15°</div>
+                <div class="kpi kpi--xl mono">−5%</div>
+                <ul class="clean-list clean-list--tight">
+                  <li>Даховий кут <strong>15°</strong> програє навіть фіксованому оптимуму (<strong>30°–45°</strong>).</li>
+                  <li>2-вісні трекери дають максимум, але складні та витрачають енергію на мотори.</li>
+                </ul>
+                <div class="metric-callout mono" id="s2-kyiv-loss">
+                  Для Києва за нашою моделлю: обчислення...
+                </div>
               </div>
-              <h2 class="slide-title">Математична модель: астрономія та сонячна радіація</h2>
-            </header>
-            <div class="slide-body grid-3-math">
-              <div class="card col-stack stagger" style="--i: 0">
-                <h3 class="card-title">Астрономія (формули 1–6)</h3>
-                <div class="formula-list">
-                  <div class="formula-item">
-                    <span class="f-badge mono">1–2</span>
-                    <span>\(N \in [1, 365]\), \(\quad \omega = 15^\circ(t - 12)\)</span>
+              <div class="card card--high stagger" style="--i: 1">
+                <div class="s2-season-head">
+                  <h3 class="card-title">Оптимум нахилу для широти України</h3>
+                  <div class="connected-group connected-group--sm" id="s2-season-toggle" role="group"
+                    aria-label="Показати оптимальний кут нахилу для України">
+                    <button type="button" class="connected-btn" data-season="winter" aria-pressed="true">Зима</button>
+                    <button type="button" class="connected-btn" data-season="summer" aria-pressed="false">Літо</button>
                   </div>
+                </div>
+                <div class="season-badges" id="s2-season-ranges">
+                  <span class="pill pill--secondary mono" id="s2-winter-range">Зима: —</span>
+                  <span class="pill pill--primary mono" id="s2-summer-range">Літо: —</span>
+                </div>
+                <p class="body-muted" id="s2-season-caption">
+                  Перемикач показує оптимальні кути панелі для широт України (\(\varphi = 45^\circ\text{–}52^\circ\)):
+                  різниця висоти Сонця за рік становить \(\approx 47^\circ\).
+                </p>
+              </div>
+            </div>
+
+            <div class="col-stack">
+              <div class="card diagram-card stagger" style="--i: 1">
+                <div id="s2-sun-diagram" class="svg-host"></div>
+              </div>
+              <div class="grid-3 stagger" style="--i: 2">
+                <div class="card card--high compare-mini">
+                  <div class="compare-head">
+                    <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 18h18M5 18l4-8 10 3-3 5" />
+                    </svg>
+                    <span>Фіксована СЕС</span>
+                  </div>
+                  <p class="mini-desc">Дешева, без моторів, втрати взимку та влітку.</p>
+                </div>
+                <div class="card card--secondary compare-mini">
+                  <div class="compare-head">
+                    <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 17l7-9 9 4-4 5M12 4v3M19 6l-2 2M5 6l2 2" />
+                    </svg>
+                    <span>Сезонний нахил</span>
+                  </div>
+                  <p class="mini-desc">Баланс генерації, витрат і простої механіки.</p>
+                </div>
+                <div class="card card--high compare-mini">
+                  <div class="compare-head">
+                    <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1" />
+                    </svg>
+                    <span>2-вісний трекер</span>
+                  </div>
+                  <p class="mini-desc">Максимум енергії, але складна механіка та привід.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 3: Input Parameters -->
+        <section class="slide" data-slide="3" data-title="Вхідні параметри">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 2 · Наукова основа</span>
+              <span class="pill pill--speaker">Спікер: Попов Михайло</span>
+            </div>
+            <h2 class="slide-title">Вхідні параметри дослідження</h2>
+          </header>
+          <div class="slide-body slide-3-layout">
+            <div class="grid-2x2">
+              <div class="card card--high stagger" style="--i: 0">
+                <div class="result-num mono">1 · Локація та широта</div>
+                <div class="kpi kpi--md mono">44.44° пн. ш.</div>
+                <ul class="clean-list clean-list--tight">
+                  <li>Бухарест, \(26.05^\circ\) сх. д., висота \(76.6\text{ м}\).</li>
+                  <li>26 PV-панелей, погодинний розрахунок за рік.</li>
+                </ul>
+              </div>
+              <div class="card card--high stagger" style="--i: 1">
+                <div class="result-num mono">2 · Базовий кут і радіація</div>
+                <div class="kpi kpi--md mono">142 Вт/м²</div>
+                <ul class="clean-list clean-list--tight">
+                  <li>Горизонтальна радіація: зима <strong>80</strong>, літо <strong>204 Вт/м²</strong>.</li>
+                  <li>При \(15^\circ\): <strong>1360 кВт·год/м²</strong>; перехід на \(30^\circ\text{–}45^\circ\) дає <strong>+5%</strong>.</li>
+                </ul>
+              </div>
+              <div class="card card--high stagger" style="--i: 2">
+                <div class="result-num mono">3 · Схилення Сонця</div>
+                <div class="kpi kpi--md mono">&lt; 5% похибки</div>
+                <ul class="clean-list clean-list--tight">
+                  <li>Порівняння 8 моделей схилення \(\delta\).</li>
+                  <li>Проста <strong>формула Купера</strong> достатньо точна для сонячної електростанції(СЕС).</li>
+                </ul>
+              </div>
+              <div class="card card--secondary stagger" style="--i: 3">
+                <div class="result-num mono">4 · Припущення орбіти</div>
+                <div class="kpi kpi--md">Колова орбіта</div>
+                <ul class="clean-list clean-list--tight">
+                  <li>Ексцентриситет орбіти Землі малий (\(e \approx 0.0167\)).</li>
+                  <li>Апроксимація дає незначну похибку при простоті рівнянь.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="slide-footer-note mono">
+              Джерело вхідних параметрів: Baracu, Croitoru, Badea (2014) · U.P.B. Sci. Bull., Series C, Vol. 76, Iss. 4 (повний запис на Слайді 15)
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 4: Hypothesis -->
+        <section class="slide" data-slide="4" data-title="Гіпотеза">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 2 · Наукова основа</span>
+              <span class="pill pill--speaker">Спікер: Попов Михайло</span>
+            </div>
+            <h2 class="slide-title">Гіпотеза дослідження</h2>
+          </header>
+          <div class="slide-body slide-4-layout">
+            <div class="card card--accent hypothesis-hero stagger" style="--i: 0">
+              <span class="pill pill--primary">Формулювання гіпотези</span>
+              <blockquote class="hypothesis-quote hypothesis-quote--xl">
+                «Можливо створити пристрій для підвищення ефективності роботи сонячних панелей, що буде розвертати
+                панель під оптимальним кутом.»
+              </blockquote>
+            </div>
+
+            <div class="grid-3 stagger" style="--i: 1">
+              <div class="card card--high">
+                <div class="result-num mono">Критерій 1</div>
+                <h3 class="card-title">Приріст генерації</h3>
+                <p class="body-muted">Порівняння 1×, 2×, 4×, 12×, 26×, 52× змін кута та 2-вісного стеження.</p>
+              </div>
+              <div class="card card--high">
+                <div class="result-num mono">Критерій 2</div>
+                <h3 class="card-title">Витрати приводу</h3>
+                <p class="body-muted">Чиста енергія \(P_{el}\) з урахуванням редуктора 30:1 та двох моторів.</p>
+              </div>
+              <div class="card card--high">
+                <div class="result-num mono">Критерій 3</div>
+                <h3 class="card-title">Баланс для України</h3>
+                <p class="body-muted">Оптимальні кути та режими для Києва, Львова, Одеси й Ужгорода.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 5: Math Model & Simulator Link -->
+        <section class="slide" data-slide="5" data-title="Математична модель">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 2 · Наукова основа</span>
+              <span class="pill pill--speaker">Спікер: Попов Михайло</span>
+            </div>
+            <h2 class="slide-title">Математична модель і зв'язок із симулятором</h2>
+          </header>
+          <div class="slide-body slide-5-layout">
+            <div class="grid-2-math-compact">
+              <div class="card col-stack stagger" style="--i: 0">
+                <h3 class="card-title">Базова астрономія та радіація</h3>
+                <div class="formula-list formula-list--compact">
                   <div class="formula-item">
-                    <span class="f-badge mono">3</span>
+                    <span class="f-badge mono">Купер</span>
                     <span>\(\delta = 23.45^\circ \sin\!\left(\dfrac{360^\circ(284+N)}{365}\right)\)</span>
                   </div>
                   <div class="formula-item">
-                    <span class="f-badge mono">4</span>
-                    <span>\(\cos\omega_s = -\tan\varphi\tan\delta\)</span>
-                  </div>
-                  <div class="formula-item">
-                    <span class="f-badge mono">5</span>
+                    <span class="f-badge mono">Сонце</span>
                     <span>\(\cos\theta_z = \cos\varphi\cos\delta\cos\omega + \sin\varphi\sin\delta\)</span>
                   </div>
                   <div class="formula-item">
-                    <span class="f-badge mono">6a</span>
-                    <span>Південь: \(\cos\theta = \sin\delta\sin(\varphi-\beta) + \cos\delta\cos\omega\cos(\varphi-\beta)\)</span>
+                    <span class="f-badge mono">Даффі–Бекман</span>
+                    <span>\(\cos\theta = \cos\theta_z\cos\beta + \sin\theta_z\sin\beta\cos(\gamma_s-\gamma)\)</span>
                   </div>
                   <div class="formula-item">
-                    <span class="f-badge mono">6b</span>
-                    <span>Duffie &amp; Beckman: \(\cos\theta = \cos\theta_z\cos\beta + \sin\theta_z\sin\beta\cos(\gamma_s-\gamma)\)</span>
+                    <span class="f-badge mono">Готтель</span>
+                    <span>\(I_{dir} = I_0(a_0 + a_1 e^{-k/\cos\theta_z}),\quad I_{dif} = (0.271 I_0 - 0.2939 I_{dir})\cos\theta_z\)</span>
+                  </div>
+                  <div class="formula-item">
+                    <span class="f-badge mono">Ліу–Джордан</span>
+                    <span>\(I_t = I_b R_b + I_d\dfrac{1+\cos\beta}{2} + I\rho\dfrac{1-\cos\beta}{2}\)</span>
                   </div>
                 </div>
               </div>
 
-              <div class="card col-stack stagger" style="--i: 1">
-                <h3 class="card-title">Радіація (формули 7–9)</h3>
-                <div class="formula-list">
+              <div class="card card--secondary col-stack stagger" style="--i: 1">
+                <div class="slide-eyebrow-row">
+                  <span class="pill pill--primary">Додано командою поверх базової статті</span>
+                </div>
+                <div class="formula-list formula-list--compact">
                   <div class="formula-item">
-                    <span class="f-badge mono">7</span>
-                    <span>\(I_0 = I_{sc}\!\left(1 + 0.033\cos\dfrac{360^\circ N}{365}\right),\quad I_{sc}=1367\ \text{Вт/м}^2\)</span>
+                    <span class="f-badge mono">+C</span>
+                    <span>Хмарність \(C \in [0,1]\): ослаблення прямої та перерозподіл розсіяної радіації</span>
                   </div>
                   <div class="formula-item">
-                    <span class="f-badge mono">8</span>
-                    <div>
-                      <div>\(I_{dir} = I_0\!\left(a_0 + a_1 e^{-k/\cos\theta_z}\right)\)</div>
-                      <div>\(I_{dif} = (0.271 I_0 - 0.2939 I_{dir})\cos\theta_z\)</div>
-                      <div class="mono f-note" id="s4-hottel-params">a₀ = —, a₁ = —, k = —</div>
-                    </div>
+                    <span class="f-badge mono">+T</span>
+                    <span>Тепловий ККД (\(\text{NOCT} = 45^\circ\text{C}\)): \(\eta(T)=\eta_{STC}(1-\alpha_T(T_{cell}-25))\)</span>
                   </div>
                   <div class="formula-item">
-                    <span class="f-badge mono">9</span>
-                    <div>
-                      <div>\(I_t = I_b R_b + I_d\dfrac{1+\cos\beta}{2} + I\rho\dfrac{1-\cos\beta}{2}\)</div>
-                      <div class="mono f-note">Liu &amp; Jordan · \(R_b = \cos\theta / \cos\theta_z\)</div>
-                    </div>
+                    <span class="f-badge mono">+ρ</span>
+                    <span>Альбедо снігу \(\rho = 0.65\) взимку (літо \(\rho = 0.20\))</span>
+                  </div>
+                  <div class="formula-item">
+                    <span class="f-badge mono">+P</span>
+                    <span>Витрати приводів і чиста потужність: \(P_{el} = I_t A \eta(T) - P_{motors}\)</span>
                   </div>
                 </div>
-              </div>
-
-              <div class="card card--high angles-card stagger" style="--i: 2">
-                <h3 class="card-title">Геометрія кутів</h3>
-                <svg viewBox="0 0 320 430" class="angles-svg" role="img" aria-label="Схема кутів Сонця і панелі">
-                  <defs>
-                    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M0,1 L9,5 L0,9 z" fill="var(--md-sys-color-primary)" />
-                    </marker>
-                    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M0,1 L9,5 L0,9 z" fill="var(--md-sys-color-secondary)" />
-                    </marker>
-                  </defs>
-                  <!-- Ground -->
-                  <line x1="20" y1="265" x2="300" y2="265" stroke="var(--md-sys-color-outline)" stroke-width="2" />
-                  <!-- Zenith vertical -->
-                  <line x1="150" y1="265" x2="150" y2="45" stroke="var(--md-sys-color-outline-variant)" stroke-width="2" stroke-dasharray="5 5" />
-                  <text x="158" y="55" class="svg-lbl">Зеніт</text>
-                  <!-- Tilted panel -->
-                  <line x1="90" y1="265" x2="215" y2="193" stroke="var(--md-sys-color-on-surface)" stroke-width="6" stroke-linecap="round" />
-                  <!-- Panel normal -->
-                  <line x1="150" y1="230" x2="96" y2="136" stroke="var(--md-sys-color-secondary)" stroke-width="2.5" marker-end="url(#arr-s)" />
-                  <text x="64" y="132" class="svg-lbl svg-lbl--sec">Нормаль</text>
-                  <!-- Sun ray -->
-                  <line x1="150" y1="230" x2="255" y2="80" stroke="var(--md-sys-color-primary)" stroke-width="3" marker-end="url(#arr-p)" />
-                  <circle cx="264" cy="68" r="12" fill="var(--md-sys-color-primary)" />
-                  <!-- Arcs -->
-                  <path d="M 150 165 A 65 65 0 0 1 187 177" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2" />
-                  <text x="163" y="158" class="svg-lbl">θz</text>
-                  <path d="M 218 265 A 68 68 0 0 0 198 197" fill="none" stroke="var(--md-sys-color-tertiary)" stroke-width="2" />
-                  <text x="223" y="238" class="svg-lbl">αs</text>
-                  <path d="M 125 265 A 35 35 0 0 1 120 247" fill="none" stroke="var(--md-sys-color-on-surface)" stroke-width="2" />
-                  <text x="58" y="254" class="svg-lbl">β</text>
-                  <path d="M 122 181 A 56 56 0 0 1 182 184" fill="none" stroke="var(--md-sys-color-secondary)" stroke-width="2" />
-                  <text x="128" y="175" class="svg-lbl svg-lbl--sec">θ</text>
-                  <!-- Top view inset for azimuth -->
-                  <rect x="20" y="295" width="280" height="120" rx="16" fill="var(--md-sys-color-surface-container-lowest)" stroke="var(--md-sys-color-outline-variant)" />
-                  <text x="34" y="318" class="svg-lbl">Вид зверху (азимут γ)</text>
-                  <line x1="160" y1="326" x2="160" y2="404" stroke="var(--md-sys-color-outline-variant)" stroke-dasharray="4 4" stroke-width="1.5" />
-                  <text x="166" y="402" class="svg-lbl">Пд (0°)</text>
-                  <line x1="160" y1="365" x2="232" y2="390" stroke="var(--md-sys-color-primary)" stroke-width="2.5" marker-end="url(#arr-p)" />
-                  <line x1="160" y1="365" x2="112" y2="395" stroke="var(--md-sys-color-secondary)" stroke-width="2.5" marker-end="url(#arr-s)" />
-                  <text x="236" y="394" class="svg-lbl">γs</text>
-                  <text x="96" y="398" class="svg-lbl svg-lbl--sec">γ</text>
-                </svg>
               </div>
             </div>
-          </section>
 
-          <!-- Slide 5: Optimization, Additions & Hypothesis -->
-          <section class="slide" data-slide="5" data-title="Оптимізація та гіпотеза">
-            <header class="slide-header">
-              <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 2 · Наукова основа</span>
-                <span class="pill pill--speaker">Спікер: Попов Михайло</span>
-              </div>
-              <h2 class="slide-title">Оптимізація нахилу, наші доповнення та гіпотеза</h2>
-            </header>
-            <div class="slide-body slide-5-layout">
-              <div class="grid-2">
-                <div class="card col-stack stagger" style="--i: 0">
-                  <h3 class="card-title">Формули оптимізації (10–13)</h3>
-                  <div class="formula-list">
-                    <div class="formula-item">
-                      <span class="f-badge mono">10</span>
-                      <span>\(E(\beta) = \dfrac{1}{1000}\sum I_t \Delta t\quad [\text{кВт}\cdot\text{год/м}^2]\)</span>
-                    </div>
-                    <div class="formula-item">
-                      <span class="f-badge mono">11</span>
-                      <span>\(\beta_{opt} = \arg\max_{\beta \in [0^\circ, 90^\circ]} E(\beta)\) з кроком \(1^\circ\)</span>
-                    </div>
-                    <div class="formula-item">
-                      <span class="f-badge mono">12</span>
-                      <span>\(\Delta E = \dfrac{E_n - E_1}{E_1}\cdot 100\%\)</span>
-                    </div>
-                    <div class="formula-item">
-                      <span class="f-badge mono">13</span>
-                      <span>\(E_n = \sum_{i=1}^{n} E_i(\beta_{opt,i}),\quad n \in \{1, 2, 4, 12, 26, 52\}\)</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="card col-stack stagger" style="--i: 1">
-                  <h3 class="card-title">Що ми додали до базової статті</h3>
-                  <div class="formula-list">
-                    <div class="formula-item">
-                      <span class="f-badge mono">+C</span>
-                      <span>Хмарність \(C \in [0, 1]\): \(I_b = I_{dir}\cos\theta_z(1-0.85C)\), \(I_d = I_{dif}(1-0.4C)+0.25C\,I_{dir}\cos\theta_z\)</span>
-                    </div>
-                    <div class="formula-item">
-                      <span class="f-badge mono">+T</span>
-                      <span>\(T_{cell} = T_a + \dfrac{\text{NOCT}-20}{800}I_t\) (\(\text{NOCT}=45^\circ\text{C}\)), \(\eta(T)=\eta_{STC}(1-\alpha_T(T_{cell}-25))\)</span>
-                    </div>
-                    <div class="formula-item">
-                      <span class="f-badge mono">+ρ</span>
-                      <span>Зимове альбедо снігу \(\rho = 0.65\) (літо \(\rho = 0.20\))</span>
-                    </div>
-                    <div class="formula-item">
-                      <span class="f-badge mono">+P</span>
-                      <span>Чиста потужність: \(P_{el} = I_t A \eta(T) - P_{motors}\)</span>
-                    </div>
-                  </div>
+            <div class="card card--high flow-diagram stagger" style="--i: 2">
+              <div class="flow-step">
+                <span class="pill pill--tonal mono">1</span>
+                <div>
+                  <div class="flow-title">Формули</div>
+                  <div class="flow-sub">Купер · Готтель · Ліу–Джордан</div>
                 </div>
               </div>
-
-              <div class="card card--accent hypothesis-banner stagger" style="--i: 2">
-                <div class="pill pill--primary">Гіпотеза дослідження</div>
-                <blockquote class="hypothesis-quote">
-                  «Можливо створити пристрій для підвищення ефективності роботи сонячних панелей, що буде розвертати панель під оптимальним кутом.»
-                </blockquote>
+              <div class="flow-arrow" aria-hidden="true">→</div>
+              <div class="flow-step">
+                <span class="pill pill--tonal mono">2</span>
+                <div>
+                  <div class="flow-title">Розрахунковий модуль</div>
+                  <div class="flow-sub">Погодинні обчислення та оптимізація</div>
+                </div>
+              </div>
+              <div class="flow-arrow" aria-hidden="true">→</div>
+              <div class="flow-step">
+                <span class="pill pill--primary mono">3</span>
+                <div>
+                  <div class="flow-title">3D-сцена і графіки</div>
+                  <div class="flow-sub">Положення Сонця, нахил, потужність</div>
+                </div>
               </div>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <!-- Slide 6: Live 3D Simulator -->
-          <section class="slide slide--sim" data-slide="6" data-title="Живий 3D-симулятор"></section>
+        <!-- Slide 6: Live 3D Simulator -->
+        <section class="slide slide--sim" data-slide="6" data-title="Живий 3D-симулятор"></section>
 
-          <!-- Slide 7: Actuator & Solar Panel Details -->
-          <section class="slide" data-slide="7" data-title="Привід і панель у деталях">
-            <header class="slide-header">
+        <!-- Slide 7: Actuator & Hardware Logic (3 objects) -->
+        <section class="slide" data-slide="7" data-title="Привід і керування">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 3 · Цифрова 3D-модель</span>
+              <span class="pill pill--speaker">Спікер: Рижевський Максим</span>
+            </div>
+            <h2 class="slide-title">Привід нахилу та апаратна логіка керування</h2>
+          </header>
+          <div class="slide-body grid-2-equal">
+            <!-- Object 1: Exploded motor view -->
+            <div class="col-stack s7-col">
+              <div class="card motor-figure-card stagger" style="--i: 0">
+                <div class="motor-aspect">
+                  <svg viewBox="0 0 1043 523" preserveAspectRatio="xMidYMid meet" class="motor-svg" role="img"
+                    aria-label="Розібраний вузол приводу NEMA 17 і планетарного редуктора">
+                    <image href="./slides/motor_exploded.png" x="0" y="0" width="1043" height="523" />
+                    <polyline points="178,100 138,54 74,54" class="callout-halo" />
+                    <polyline points="178,100 138,54 74,54" class="callout-line" />
+                    <circle cx="178" cy="100" r="7" class="callout-anchor" />
+                    <circle cx="56" cy="50" r="16" class="callout-num-bg" />
+                    <text x="56" y="57" text-anchor="middle" class="callout-num">5</text>
+                    <text x="80" y="57" class="callout-label">ESP32 + драйвер + INA219 + DS3231</text>
+
+                    <polyline points="935,248 860,64 620,64" class="callout-halo" />
+                    <polyline points="935,248 860,64 620,64" class="callout-line" />
+                    <circle cx="935" cy="248" r="7" class="callout-anchor" />
+                    <circle cx="600" cy="60" r="16" class="callout-num-bg" />
+                    <text x="600" y="67" text-anchor="middle" class="callout-num">4</text>
+                    <text x="624" y="67" class="callout-label">Вихідний вал</text>
+
+                    <polyline points="185,250 135,442 74,442" class="callout-halo" />
+                    <polyline points="185,250 135,442 74,442" class="callout-line" />
+                    <circle cx="185" cy="250" r="7" class="callout-anchor" />
+                    <circle cx="56" cy="442" r="16" class="callout-num-bg" />
+                    <text x="56" y="449" text-anchor="middle" class="callout-num">1</text>
+                    <text x="80" y="449" class="callout-label">NEMA 17</text>
+
+                    <polyline points="395,160 355,442 308,442" class="callout-halo" />
+                    <polyline points="395,160 355,442 308,442" class="callout-line" />
+                    <circle cx="395" cy="160" r="7" class="callout-anchor" />
+                    <circle cx="290" cy="442" r="16" class="callout-num-bg" />
+                    <text x="290" y="449" text-anchor="middle" class="callout-num">2</text>
+                    <text x="314" y="449" class="callout-label">Фланець</text>
+
+                    <polyline points="615,240 575,442 528,442" class="callout-halo" />
+                    <polyline points="615,240 575,442 528,442" class="callout-line" />
+                    <circle cx="615" cy="240" r="7" class="callout-anchor" />
+                    <circle cx="510" cy="442" r="16" class="callout-num-bg" />
+                    <text x="510" y="449" text-anchor="middle" class="callout-num">3</text>
+                    <text x="534" y="449" class="callout-label">Редуктор 30:1</text>
+                  </svg>
+                </div>
+              </div>
+
+              <!-- Object 3: Motor energy consumption chart -->
+              <div class="card card--high s7-motor-chart-card stagger" style="--i: 1">
+                <div class="chip-row chip-row--tight">
+                  <span class="pill pill--tonal mono">Рух 18 Вт</span>
+                  <span class="pill pill--secondary mono">Сон 0.02 Вт</span>
+                  <span class="pill pill--tonal mono">Ніч 0.5 Вт (2-віс.)</span>
+                </div>
+                <div class="chart-box chart-box--motor">
+                  <canvas id="chart-motor"></canvas>
+                </div>
+                <div class="mono chart-note" id="s7-motor-note">—</div>
+              </div>
+            </div>
+
+            <!-- Object 2: Structured hardware list -->
+            <div class="card card--high col-stack stagger" style="--i: 1">
+              <h3 class="card-title">Апаратний склад та логіка керування</h3>
+              <ul class="hw-list">
+                <li><strong>ESP32</strong> — центральний контролер, розрахунок розкладу та телеметрія</li>
+                <li><strong>DS3231</strong> — годинник реального часу для точного календаря сезонів</li>
+                <li><strong>INA219</strong> — вимірювання струму, напруги та споживання приводу</li>
+                <li><strong>TMC2209 / A4988</strong> — драйвери кроків (STEP / DIR) для моторів NEMA 17</li>
+                <li><strong>Енкодер</strong> — відслідковування поточного кута та калібрування нуля</li>
+                <li><strong>LM2596 / MPPT</strong> — стабілізація живлення контролера і драйверів</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 8: Solar Panel & Daily Generation (2 objects) -->
+        <section class="slide" data-slide="8" data-title="Панель і добова генерація">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 3 · Цифрова 3D-модель</span>
+              <span class="pill pill--speaker">Спікер: Рижевський Максим</span>
+            </div>
+            <h2 class="slide-title">Сонячна панель та добова генерація електроенергії</h2>
+          </header>
+          <div class="slide-body grid-2-panel">
+            <!-- Object 1: Panel render + spec chips -->
+            <div class="col-stack s7-col">
+              <div class="card panel-photo-card panel-photo-card--lg stagger" style="--i: 0">
+                <img src="./slides/panel_render.jpg" alt="Сонячна панель SunflowerPower" class="panel-photo-img" />
+              </div>
+              <div class="chip-row stagger" style="--i: 1">
+                <span class="pill pill--tonal mono">Площа 18.0 м²</span>
+                <span class="pill pill--tonal mono">\(\eta_{STC} = 21\%\)</span>
+                <span class="pill pill--tonal mono" id="s7-noct-chip"></span>
+                <span class="pill pill--tonal mono" id="s7-alpha-chip"></span>
+                <span class="pill pill--tonal mono" id="s7-beta-chip"></span>
+              </div>
+              <div class="grid-2 stagger" style="--i: 2">
+                <div class="card card--accent">
+                  <div class="kpi-label">Літо (21 червня, β = 24°)</div>
+                  <div class="kpi mono" id="s8-panel-summer-kpi">—</div>
+                  <div class="kpi-unit" id="s8-panel-summer-sub">пік — Вт</div>
+                </div>
+                <div class="card card--high">
+                  <div class="kpi-label">Зима (21 грудня, β = 73°)</div>
+                  <div class="kpi mono" id="s8-panel-winter-kpi">—</div>
+                  <div class="kpi-unit" id="s8-panel-winter-sub">пік — Вт</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Object 2: Large daily generation chart -->
+            <div class="card s7-daily-card stagger" style="--i: 1">
+              <h3 class="card-title">Добовий профіль чистої потужності \(P_{el}(t)\)</h3>
+              <div class="chart-legend-row" id="s7-daily-legend">
+                <span class="legend-chip legend-chip--primary mono" id="s7-summer-leg">Літо: —</span>
+                <span class="legend-chip legend-chip--tertiary mono" id="s7-winter-leg">Зима: —</span>
+              </div>
+              <div class="chart-box chart-box--daily-lg">
+                <canvas id="chart-daily"></canvas>
+              </div>
+              <div class="chart-note">Київ \(50.45^\circ\), \(C=10\%\): \(\beta=73^\circ\) — оптимум для 21 грудня
+                (\(N=355\), \(\rho=0.65\)); \(55^\circ\text{–}65^\circ\) на Слайдах 2 і 12 — середньозимовий орієнтир.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 9: Validation -->
+        <section class="slide" data-slide="9" data-title="Валідація моделі">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 4 · Перевірка моделі</span>
+              <span class="pill pill--speaker">Спікер: Кулінок Арсеній</span>
+            </div>
+            <h2 class="slide-title">Валідація: звірка зі статтею Baracu et al. (2014)</h2>
+          </header>
+          <div class="slide-body col-stack">
+            <div class="card table-card stagger" style="--i: 0">
+              <div class="table-meta mono">Бухарест (\(\varphi = 44.44^\circ\) пн. ш., \(\rho = 0.20\), 8760 год)</div>
+              <table class="data-table" id="s8-table">
+                <thead>
+                  <tr>
+                    <th>Показник</th>
+                    <th class="num">Стаття (2014)</th>
+                    <th class="num">Модель (C = 0%)</th>
+                    <th class="num">Модель (C = 40%)</th>
+                    <th class="num col-hl">Похибка (C = 40%)</th>
+                  </tr>
+                </thead>
+                <tbody id="s8-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="card card--high stagger" style="--i: 1">
+              <ul class="clean-list" id="s8-bullets">
+                <li>Обчислення...</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 10: Experiments — Annual Generation Histogram (Full-width) -->
+        <section class="slide" data-slide="10" data-title="Частота регулювання">
+          <header class="slide-header slide-header--row">
+            <div>
               <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 3 · Цифрова 3D-модель</span>
+                <span class="pill pill--eyebrow">Блок 5 · Що ми з'ясували</span>
                 <span class="pill pill--speaker">Спікер: Рижевський Максим</span>
               </div>
-              <h2 class="slide-title">Привід нахилу та електрична генерація панелі</h2>
-            </header>
-            <div class="slide-body grid-2-equal">
-              <!-- Left column: Motor exploded + callouts + motor chart -->
-              <div class="col-stack s7-col">
-                <div class="card motor-figure-card stagger" style="--i: 0">
-                  <div class="motor-aspect">
-                    <svg viewBox="0 0 1043 523" preserveAspectRatio="xMidYMid meet" class="motor-svg" role="img" aria-label="Розібраний вузол приводу NEMA 17 і планетарного редуктора">
-                      <image href="./slides/motor_exploded.png" x="0" y="0" width="1043" height="523" />
-                      <!-- Callout 5: Electronics on motor connector -->
-                      <polyline points="178,100 138,54 74,54" class="callout-halo" />
-                      <polyline points="178,100 138,54 74,54" class="callout-line" />
-                      <circle cx="178" cy="100" r="7" class="callout-anchor" />
-                      <circle cx="56" cy="50" r="16" class="callout-num-bg" />
-                      <text x="56" y="57" text-anchor="middle" class="callout-num">5</text>
-                      <text x="80" y="57" class="callout-label">ESP32 + драйвер + INA219 + DS3231</text>
-
-                      <!-- Callout 4: Output shaft -->
-                      <polyline points="935,248 860,64 620,64" class="callout-halo" />
-                      <polyline points="935,248 860,64 620,64" class="callout-line" />
-                      <circle cx="935" cy="248" r="7" class="callout-anchor" />
-                      <circle cx="600" cy="60" r="16" class="callout-num-bg" />
-                      <text x="600" y="67" text-anchor="middle" class="callout-num">4</text>
-                      <text x="624" y="67" class="callout-label">Вихідний вал</text>
-
-                      <!-- Callout 1: NEMA 17 -->
-                      <polyline points="185,250 135,442 74,442" class="callout-halo" />
-                      <polyline points="185,250 135,442 74,442" class="callout-line" />
-                      <circle cx="185" cy="250" r="7" class="callout-anchor" />
-                      <circle cx="56" cy="442" r="16" class="callout-num-bg" />
-                      <text x="56" y="449" text-anchor="middle" class="callout-num">1</text>
-                      <text x="80" y="449" class="callout-label">NEMA 17</text>
-
-                      <!-- Callout 2: Flange -->
-                      <polyline points="395,160 355,442 308,442" class="callout-halo" />
-                      <polyline points="395,160 355,442 308,442" class="callout-line" />
-                      <circle cx="395" cy="160" r="7" class="callout-anchor" />
-                      <circle cx="290" cy="442" r="16" class="callout-num-bg" />
-                      <text x="290" y="449" text-anchor="middle" class="callout-num">2</text>
-                      <text x="314" y="449" class="callout-label">Фланець</text>
-
-                      <!-- Callout 3: Planetary gearbox -->
-                      <polyline points="615,240 575,442 528,442" class="callout-halo" />
-                      <polyline points="615,240 575,442 528,442" class="callout-line" />
-                      <circle cx="615" cy="240" r="7" class="callout-anchor" />
-                      <circle cx="510" cy="442" r="16" class="callout-num-bg" />
-                      <text x="510" y="449" text-anchor="middle" class="callout-num">3</text>
-                      <text x="534" y="449" class="callout-label">Редуктор 30:1</text>
-                    </svg>
-                  </div>
-                </div>
-
-                <div class="s7-bottom-left stagger" style="--i: 1">
-                  <div class="card card--high s7-legend-card">
-                    <ol class="motor-legend-list">
-                      <li><strong>NEMA 17:</strong> кроковий двигун, задній блок</li>
-                      <li><strong>Фланець:</strong> кріплення корпусу</li>
-                      <li><strong>Редуктор 30:1:</strong> планетарний (ілюстративна схема вузла)</li>
-                      <li><strong>Вихідний вал:</strong> момент на Tilt_Gear (\(z = 16\))</li>
-                      <li><strong>Керування:</strong> ESP32 + драйвер + INA219 + DS3231</li>
-                    </ol>
-                  </div>
-                  <div class="card card--high s7-motor-chart-card">
-                    <div class="chip-row chip-row--tight">
-                      <span class="pill pill--tonal mono">Рух 18 Вт</span>
-                      <span class="pill pill--secondary mono">Сон 0.02 Вт</span>
-                      <span class="pill pill--tonal mono">Ніч 0.5 Вт (2-віс.)</span>
-                    </div>
-                    <div class="chart-box chart-box--motor">
-                      <canvas id="chart-motor"></canvas>
-                    </div>
-                    <div class="mono chart-note" id="s7-motor-note">—</div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Right column: Panel render + specs + daily generation chart -->
-              <div class="col-stack s7-col">
-                <div class="card panel-photo-card stagger" style="--i: 0">
-                  <img
-                    src="./slides/panel_render.jpg"
-                    alt="Сонячна панель SunflowerPower"
-                    class="panel-photo-img"
-                  />
-                </div>
-                <div class="chip-row stagger" style="--i: 1">
-                  <span class="pill pill--tonal mono">Площа 18.0 м²</span>
-                  <span class="pill pill--tonal mono">\(\eta_{STC} = 21\%\)</span>
-                  <span class="pill pill--tonal mono" id="s7-noct-chip"></span>
-                  <span class="pill pill--tonal mono" id="s7-alpha-chip"></span>
-                  <span class="pill pill--tonal mono" id="s7-beta-chip"></span>
-                </div>
-                <div class="card s7-daily-card stagger" style="--i: 2">
-                  <div class="chart-legend-row" id="s7-daily-legend">
-                    <span class="legend-chip legend-chip--primary mono" id="s7-summer-leg">Літо: —</span>
-                    <span class="legend-chip legend-chip--tertiary mono" id="s7-winter-leg">Зима: —</span>
-                  </div>
-                  <div class="chart-box chart-box--daily">
-                    <canvas id="chart-daily"></canvas>
-                  </div>
-                  <div class="chart-note">Київ \(50.45^\circ\), \(C=10\%\): \(\beta=73^\circ\) — оптимум для зимового сонцестояння (21 грудня, \(N=355\), \(\rho=0.65\)); \(55^\circ\text{–}65^\circ\) на Слайдах 2 і 10 — орієнтир для всього зимового сезону.</div>
-                </div>
+              <h2 class="slide-title">Досліди: частота регулювання та річна генерація</h2>
+            </div>
+            <div class="s9-controls" role="group" aria-label="Параметри досліду">
+              <div class="chip-row" id="s10-city-chips"></div>
+              <div class="connected-group" id="s10-cloud-group">
+                <button type="button" class="connected-btn" data-cloud="0.1" aria-pressed="false">10% ясне небо</button>
+                <button type="button" class="connected-btn" data-cloud="0.4" aria-pressed="true">40%
+                  середньорічна</button>
               </div>
             </div>
-          </section>
+          </header>
 
-          <!-- Slide 8: Validation -->
-          <section class="slide" data-slide="8" data-title="Валідація моделі">
-            <header class="slide-header">
-              <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 4 · Перевірка моделі</span>
-                <span class="pill pill--speaker">Спікер: Кулінок Арсеній</span>
+          <div class="slide-body slide-10-full">
+            <div class="card col-stack s9-main-card stagger" style="--i: 0">
+              <div class="s9-chart-head">
+                <h3 class="card-title">Річна чиста генерація (кВт·год/рік) і приріст (%)</h3>
+                <span class="mono chart-note" id="s9-params-note">ρ = 0.2, T = 10°C, A = 18 м², η = 21%, мотор 18
+                  Вт</span>
               </div>
-              <h2 class="slide-title">Валідація: звірка зі статтею Baracu et al. (2014)</h2>
-            </header>
-            <div class="slide-body col-stack">
-              <div class="card table-card stagger" style="--i: 0">
-                <div class="table-meta mono">Бухарест (\(\varphi = 44.44^\circ\) пн. ш., \(\rho = 0.20\), погодинний інтеграл за 8760 год)</div>
-                <table class="data-table" id="s8-table">
-                  <thead>
-                    <tr>
-                      <th>Показник</th>
-                      <th class="num">Стаття (2014)</th>
-                      <th class="num">Модель (C = 0%)</th>
-                      <th class="num col-hl">Модель (C = 40%)</th>
-                      <th class="num">Відхилення (C = 40%)</th>
-                    </tr>
-                  </thead>
-                  <tbody id="s8-tbody"></tbody>
-                </table>
+              <div class="chart-box chart-box--annual">
+                <canvas id="chart-annual"></canvas>
               </div>
-
-              <div class="grid-2 stagger" style="--i: 1">
-                <div class="card card--high">
-                  <h3 class="card-title">Пояснення абсолютних значень</h3>
-                  <p class="body-muted" id="s8-explain-abs">Обчислення...</p>
-                </div>
-                <div class="card card--secondary">
-                  <h3 class="card-title">Точність відносного приросту</h3>
-                  <p class="body-muted" id="s8-explain-rel">Обчислення...</p>
-                </div>
+              <div class="chart-legend-row">
+                <span class="legend-chip legend-chip--secondary">Сезонний нахил</span>
+                <span class="legend-chip legend-chip--primary">Оптимум 4×/рік</span>
+                <span class="legend-chip legend-chip--tertiary">2-вісне стеження</span>
+                <span class="legend-chip legend-chip--line">Крива приросту (%)</span>
               </div>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <!-- Slide 9: Experiments & Charts -->
-          <section class="slide" data-slide="9" data-title="Досліди з моделлю">
-            <header class="slide-header slide-header--row">
-              <div>
-                <div class="slide-eyebrow-row">
-                  <span class="pill pill--eyebrow">Блок 5 · Що ми з'ясували</span>
-                  <span class="pill pill--speaker">Спікер: Тимощук Злата</span>
-                </div>
-                <h2 class="slide-title">Досліди: частота регулювання та чинники середовища</h2>
-              </div>
-              <div class="s9-controls" role="group" aria-label="Параметри досліду">
-                <div class="chip-row" id="s9-city-chips"></div>
-                <div class="connected-group" id="s9-cloud-group">
-                  <button type="button" class="connected-btn" data-cloud="0.1" aria-pressed="false">10% ясне небо</button>
-                  <button type="button" class="connected-btn" data-cloud="0.4" aria-pressed="true">40% середньорічна</button>
-                </div>
-              </div>
-            </header>
-
-            <div class="slide-body grid-s9">
-              <div class="card col-stack s9-main-card stagger" style="--i: 0">
-                <div class="s9-chart-head">
-                  <h3 class="card-title">Річна чиста генерація (кВт·год/рік) і приріст (%)</h3>
-                  <span class="mono chart-note" id="s9-params-note">ρ = 0.2, T = 10°C, A = 18 м², η = 21%, мотор 18 Вт</span>
-                </div>
-                <div class="chart-box chart-box--annual">
-                  <canvas id="chart-annual"></canvas>
-                </div>
-                <div class="chart-legend-row">
-                  <span class="legend-chip legend-chip--secondary">Сезонний нахил</span>
-                  <span class="legend-chip legend-chip--primary">Оптимум 4×/рік</span>
-                  <span class="legend-chip legend-chip--tertiary">2-вісне стеження</span>
-                  <span class="legend-chip legend-chip--line">Крива приросту (%)</span>
-                </div>
-              </div>
-
-              <div class="col-stack s9-side-col">
-                <div class="card card--high col-stack stagger" style="--i: 1">
-                  <div class="s9-chart-head">
-                    <h3 class="card-title">Вплив хмарності на \(\beta_{opt}\)</h3>
-                    <span class="mono pill pill--tonal" id="s9-cloud-summary">—</span>
-                  </div>
-                  <div class="chart-box chart-box--cloud">
-                    <canvas id="chart-cloud"></canvas>
-                  </div>
-                </div>
-
-                <div class="card card--high col-stack stagger" style="--i: 2">
-                  <h3 class="card-title">Температура vs снігове альбедо</h3>
-                  <div class="kpi-grid s9-kpi-grid" id="s9-temp-kpis">
-                    <div class="kpi-card">
-                      <span class="kpi-label">Літо, полудень</span>
-                      <span class="kpi-value mono" id="s9-summer-tc">—</span>
-                      <span class="kpi-unit" id="s9-summer-eta">—</span>
-                    </div>
-                    <div class="kpi-card">
-                      <span class="kpi-label">Зима, полудень</span>
-                      <span class="kpi-value mono" id="s9-winter-tc">—</span>
-                      <span class="kpi-unit" id="s9-winter-eta">—</span>
-                    </div>
-                    <div class="kpi-card kpi-card--accent s9-kpi-wide">
-                      <span class="kpi-label">Альбедо снігу \(\rho = 0.65\) vs \(0.20\)</span>
-                      <span class="kpi-value mono" id="s9-albedo-gain">—</span>
-                      <span class="kpi-unit">зимовий холод + відбиття частково компенсують низьке Сонце</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Slide 10: Conclusions -->
-          <section class="slide" data-slide="10" data-title="Висновки">
-            <header class="slide-header">
+        <!-- Slide 11: Experiments — Cloudiness, Temperature & Snow -->
+        <section class="slide" data-slide="11" data-title="Хмарність і температура">
+          <header class="slide-header slide-header--row">
+            <div>
               <div class="slide-eyebrow-row">
                 <span class="pill pill--eyebrow">Блок 5 · Що ми з'ясували</span>
                 <span class="pill pill--speaker">Спікер: Тимощук Злата</span>
               </div>
-              <h2 class="slide-title">Висновки та практичні рекомендації</h2>
-            </header>
-            <div class="slide-body col-stack">
-              <div class="card card--secondary verdict-banner stagger" style="--i: 0">
-                <div class="verdict-head">
-                  <span class="pill pill--secondary">Вердикт по гіпотезі</span>
-                  <span class="mono verdict-angles" id="s10-angles-summary">—</span>
-                </div>
-                <p class="lead-text" id="s10-verdict-main">
-                  Гіпотеза: підтверджена, при числах для досліду з урахуванням редуктора і двох моторів показала приріст приблизно 30%.
-                </p>
-                <p class="body-text" id="s10-verdict-note">
-                  Це дослідження допоможе підвищити енергонезалежність інфраструктури та громад під час повоєнного відновлення. Адаптація моделі під Україну робить її готовим інструментом, а річна генерація енергії зростає приблизно на 30%, що суттєво підвищує ефективність СЕС.
-                </p>
+              <h2 class="slide-title">Досліди: вплив хмарності, температури та снігу</h2>
+            </div>
+            <div class="s9-controls" role="group" aria-label="Параметри досліду">
+              <div class="chip-row" id="s11-exp-city-chips"></div>
+              <div class="connected-group" id="s11-exp-cloud-group">
+                <button type="button" class="connected-btn" data-cloud="0.1" aria-pressed="false">10% ясне небо</button>
+                <button type="button" class="connected-btn" data-cloud="0.4" aria-pressed="true">40%
+                  середньорічна</button>
               </div>
+            </div>
+          </header>
 
-              <div class="card table-card stagger" style="--i: 1">
-                <div class="table-meta mono">Оптимальні кути нахилу \(\beta_{opt}\) по містах України (C = 40%, ρ = 0.2)</div>
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>Місто</th>
-                      <th class="num">Широта \(\varphi\)</th>
-                      <th class="num">Рік (1×)</th>
-                      <th class="num">Січ–Бер <span class="th-sub">зима</span></th>
-                      <th class="num">Квіт–Чер <span class="th-sub">літо</span></th>
-                      <th class="num">Лип–Вер <span class="th-sub">літо</span></th>
-                      <th class="num">Жов–Гру <span class="th-sub">зима</span></th>
-                    </tr>
-                  </thead>
-                  <tbody id="s10-tbody"></tbody>
-                </table>
+          <div class="slide-body grid-2-equal">
+            <div class="card card--high col-stack stagger" style="--i: 0">
+              <div class="s9-chart-head">
+                <h3 class="card-title">Вплив хмарності на \(\beta_{opt}\)</h3>
+                <span class="mono pill pill--tonal" id="s9-cloud-summary">—</span>
               </div>
+              <div class="chart-box chart-box--cloud-lg">
+                <canvas id="chart-cloud"></canvas>
+              </div>
+              <div class="chart-note">Зі зростанням хмарності переважає розсіяне світло, тому кут зменшується.</div>
+            </div>
 
-              <div class="grid-2 stagger" style="--i: 2">
-                <div class="card card--high">
-                  <h3 class="card-title">Приватний будинок / дахова СЕС</h3>
-                  <p class="body-muted" id="s10-rec-home">Обчислення...</p>
+            <div class="card card--high col-stack s11-temp-card stagger" style="--i: 1">
+              <h3 class="card-title">Температура vs снігове альбедо</h3>
+              <div class="kpi-grid s9-kpi-grid" id="s9-temp-kpis">
+                <div class="kpi-card">
+                  <span class="kpi-label">Літо, полудень</span>
+                  <span class="kpi-value mono" id="s9-summer-tc">—</span>
+                  <span class="kpi-unit" id="s9-summer-eta">—</span>
                 </div>
-                <div class="card card--high">
-                  <h3 class="card-title">Обмежена площа ділянки</h3>
-                  <p class="body-muted" id="s10-rec-2axis">Обчислення...</p>
+                <div class="kpi-card">
+                  <span class="kpi-label">Зима, полудень</span>
+                  <span class="kpi-value mono" id="s9-winter-tc">—</span>
+                  <span class="kpi-unit" id="s9-winter-eta">—</span>
+                </div>
+                <div class="kpi-card kpi-card--accent s9-kpi-wide">
+                  <span class="kpi-label">Альбедо снігу \(\rho = 0.65\) vs \(0.20\)</span>
+                  <span class="kpi-value mono" id="s9-albedo-gain">—</span>
+                  <span class="kpi-unit">Зимовий холод і відбиття снігу частково компенсують низьке Сонце</span>
                 </div>
               </div>
             </div>
-          </section>
-
-          <!-- Slide 11: Applications, Limitations & References -->
-          <section class="slide" data-slide="11" data-title="Застосування та джерела">
-            <header class="slide-header">
-              <div class="slide-eyebrow-row">
-                <span class="pill pill--eyebrow">Блок 6 · Підсумок і джерела</span>
-                <span class="pill pill--speaker">Спікер: Моруга Святослав</span>
-              </div>
-              <h2 class="slide-title">Практичне застосування, межі моделі та джерела</h2>
-            </header>
-            <div class="slide-body grid-3-summary">
-              <div class="card card--high col-stack stagger" style="--i: 0">
-                <span class="pill pill--primary">1 · Практичне застосування</span>
-                <p class="body-text">
-                  Калькулятор оптимальних кутів для СЕС України + готовий прототип апаратної автоматики:
-                </p>
-                <ul class="clean-list">
-                  <li>Мікроконтролер <strong>ESP32</strong> з годинником реального часу <strong>DS3231</strong></li>
-                  <li>Кроковий привід <strong>NEMA 17</strong> із планетарним редуктором 30:1</li>
-                  <li>Датчик струму та напруги <strong>INA219</strong> і дисплей <strong>OLED</strong></li>
-                  <li>Захисні режими «Шторм 0°» та «Скидання снігу 80°»</li>
-                </ul>
-              </div>
-
-              <div class="card card--warn col-stack stagger" style="--i: 1">
-                <span class="pill pill--tonal">2 · Межі моделі (чесно)</span>
-                <ul class="clean-list">
-                  <li>Аналітична модель ізотропного неба без реальних погодинних метеоархівів</li>
-                  <li>У річному порівнянні використано сталу хмарність \(C\) і температуру \(T_a\)</li>
-                  <li>Витрати 2-вісного мотора оцінено консервативно (без імпульсного режиму)</li>
-                  <li>Не враховано затінення будівлями/деревами та деградацію PV-панелей</li>
-                </ul>
-              </div>
-
-              <div class="card card--high col-stack stagger" style="--i: 2">
-                <span class="pill pill--secondary">3 · Список джерел (APA)</span>
-                <ol class="ref-list">
-                  <li>
-                    Baracu, T., Croitoru, A.-M., &amp; Badea, A. (2014). Theoretical investigations of the solar radiation at location of the passive house "Politehnica" from Bucharest. <em>U.P.B. Sci. Bull., Series C</em>, 76(4), 255–266.
-                  </li>
-                  <li>
-                    Duffie, J. A., &amp; Beckman, W. A. (2006). <em>Solar Engineering of Thermal Processes</em> (3rd ed.). John Wiley &amp; Sons.
-                  </li>
-                  <li>
-                    Kreider, J. F., &amp; Rabl, A. (1994). <em>Heating and Cooling of Buildings: Design for Efficiency</em>. McGraw-Hill.
-                  </li>
-                  <li>
-                    Бази верифікації: <strong>PVGIS</strong> (European Commission JRC) та <strong>NASA POWER</strong>.
-                  </li>
-                </ol>
-              </div>
-            </div>
-          </section>
-        </main>
-
-        <!-- Bottom Floating M3 Pill Navigation -->
-        <nav class="deck-nav floating-toolbar" aria-label="Навігація презентації">
-          <button type="button" class="btn-tonal" id="btn-prev" aria-label="Попередній слайд">
-            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 18l-6-6 6-6" />
-            </svg>
-            <span>Назад</span>
-          </button>
-
-          <span class="mono nav-counter" id="nav-counter">1 / 11</span>
-
-          <div class="nav-block-chip" id="nav-block-chip">
-            <span class="nav-block-name" id="nav-block-name">Блок 1 · Команда і проблема · 2 хв</span>
-            <span class="mono nav-slide-time" id="nav-slide-time">0.5 хв</span>
           </div>
+        </section>
 
-          <button type="button" class="btn-expressive-primary" id="btn-next" aria-label="Наступний слайд">
-            <span>Далі</span>
-            <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M9 18l6-6-6-6" />
-            </svg>
-          </button>
+        <!-- Slide 12: City Optimal Angles & Mode Comparison -->
+        <section class="slide" data-slide="12" data-title="Оптимальні кути по містах">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 5 · Що ми з'ясували</span>
+              <span class="pill pill--speaker">Спікер: Тимощук Злата</span>
+            </div>
+            <h2 class="slide-title">Результати обрахунків: оптимальні кути по містах</h2>
+          </header>
+          <div class="slide-body col-stack">
+            <div class="card table-card stagger" style="--i: 0">
+              <div class="table-meta mono">Оптимальний нахил \(\beta_{opt}\) (C = 40%, ρ = 0.20) та вплив хмарності</div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Місто</th>
+                    <th class="num">Широта \(\varphi\)</th>
+                    <th class="num">Рік (1×)</th>
+                    <th class="num">Зима (Січ–Бер)</th>
+                    <th class="num">Літо (Квіт–Чер)</th>
+                    <th class="num">Літо (Лип–Вер)</th>
+                    <th class="num">Зима (Жов–Гру)</th>
+                    <th class="num col-hl">Хмарність 10%→40%→80%</th>
+                  </tr>
+                </thead>
+                <tbody id="s11-tbody"></tbody>
+              </table>
+            </div>
 
-          <div class="toolbar-divider" aria-hidden="true"></div>
+            <div class="grid-3 stagger" style="--i: 1" id="s11-modes">
+              <div class="card card--high">
+                <div class="result-num mono">Фіксована (1×/рік)</div>
+                <div class="kpi kpi--md mono" id="s11-fixed-kwh">—</div>
+                <p class="body-muted">Базовий варіант без приводів і рухомих вузлів.</p>
+              </div>
+              <div class="card card--secondary">
+                <div class="result-num mono">Сезонна (4×/рік)</div>
+                <div class="kpi kpi--md mono" id="s11-s4-kwh">—</div>
+                <p class="body-muted" id="s11-s4-sub">Мінімальні витрати мотора, проста механіка.</p>
+              </div>
+              <div class="card card--accent">
+                <div class="result-num mono">2-вісний трекер</div>
+                <div class="kpi kpi--md mono" id="s11-2a-kwh">—</div>
+                <p class="body-muted" id="s11-2a-sub">Максимум генерації з урахуванням витрат приводу.</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-pres-theme"
-            aria-label="Перемкнути світлу та темну тему"
-            title="Змінити тему"
-          >
-            <svg class="icon-svg" id="icon-theme" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-            </svg>
-          </button>
+        <!-- Slide 13: Conclusions -->
+        <section class="slide" data-slide="13" data-title="Висновки">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 5 · Що ми з'ясували</span>
+              <span class="pill pill--speaker">Спікер: Тимощук Злата</span>
+            </div>
+            <h2 class="slide-title">Висновки дослідження</h2>
+          </header>
+          <div class="slide-body slide-12-layout">
+            <div class="grid-3 stagger" style="--i: 0">
+              <div class="card card--accent">
+                <div class="result-num mono">2-вісне стеження</div>
+                <div class="kpi kpi--md mono" id="s12-2a-gain">+28.9%</div>
+                <p class="body-muted">Найбільший чистий приріст при \(C=40\%\) (і до <strong>+32.8%</strong> при ясному небі) навіть після віднімання витрат мотора.</p>
+              </div>
+              <div class="card card--secondary">
+                <div class="result-num mono">Сезонний нахил 4×/рік</div>
+                <div class="kpi kpi--md mono" id="s12-s4-motor">~0.18 кВт·год/рік</div>
+                <p class="body-muted">Оптимум за простотою механіки: витрати мотора мізерні, влітку <strong>22°–30°</strong>, взимку <strong>55°–65°</strong>.</p>
+              </div>
+              <div class="card card--high">
+                <div class="result-num mono">Вплив хмарності</div>
+                <div class="kpi kpi--md mono">41° → 33°</div>
+                <p class="body-muted">У всіх 4 містах України зі зростанням хмарності оптимальний кут нахилу зменшується.</p>
+              </div>
+            </div>
 
-          <button
-            type="button"
-            class="icon-btn"
-            id="btn-fullscreen"
-            aria-label="Повноекранний режим (F)"
-            title="На весь екран (F)"
-          >
-            <svg class="icon-svg" id="icon-fullscreen" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-            </svg>
-          </button>
-        </nav>
-      </div>
-      <div class="sim-fullscreen-host" id="sim-host" aria-hidden="true">
-        <iframe
-          id="sim-iframe"
-          class="sim-frame"
-          title="SunflowerPower 3D Simulator"
-          data-src="./index.html"
-        ></iframe>
+            <div class="card card--high verdict-banner stagger" style="--i: 1">
+              <span class="pill pill--secondary">Підсумок гіпотези</span>
+              <p class="lead-text" id="s12-verdict-main">
+                Гіпотеза: підтверджена, при числах для досліду з урахуванням редуктора і двох моторів показала приріст
+                приблизно 30%.
+              </p>
+              <p class="body-text" id="s12-verdict-note">
+                Це дослідження допоможе підвищити енергонезалежність інфраструктури та громад під час повоєнного
+                відновлення. Адаптація моделі під Україну робить її готовим інструментом, а річна генерація енергії
+                зростає приблизно на 30%, що суттєво підвищує ефективність СЕС.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 14: Practical Application & Model Limits -->
+        <section class="slide" data-slide="14" data-title="Застосування та межі">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 6 · Підсумок і джерела</span>
+              <span class="pill pill--speaker">Спікер: Моруга Святослав</span>
+            </div>
+            <h2 class="slide-title">Практичне застосування та межі моделі</h2>
+          </header>
+          <div class="slide-body grid-2-equal">
+            <div class="card card--high col-stack stagger" style="--i: 0">
+              <span class="pill pill--primary">Як застосувати</span>
+              <ul class="clean-list clean-list--lg">
+                <li>Калькулятор оптимальних кутів для СЕС у містах України</li>
+                <li>Прототип автоматики на <strong>ESP32</strong> з годинником <strong>DS3231</strong></li>
+                <li>Кроковий привід <strong>NEMA 17</strong> з редуктором 30:1 та датчиком <strong>INA219</strong></li>
+                <li>Захисні режими «Шторм 0°» та «Скидання снігу 80°»</li>
+              </ul>
+            </div>
+
+            <div class="card card--warn col-stack stagger" style="--i: 1">
+              <span class="pill pill--tonal">Межі моделі</span>
+              <ul class="clean-list clean-list--lg">
+                <li>Ізотропне небо без реальних погодинних метеоархівів</li>
+                <li>Сталі значення хмарності \(C\) і температури \(T_a\) в річному циклі</li>
+                <li>Консервативна оцінка витрат 2-вісного приводу (без імпульсного режиму)</li>
+                <li>Не враховано затінення будівлями чи деревами та деградацію панелей</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 15: Sources -->
+        <section class="slide" data-slide="15" data-title="Джерела">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 6 · Підсумок і джерела</span>
+              <span class="pill pill--speaker">Спікер: Моруга Святослав</span>
+            </div>
+            <h2 class="slide-title">Використані джерела</h2>
+          </header>
+          <div class="slide-body slide-15-layout">
+            <div class="card card--high stagger" style="--i: 0">
+              <ol class="ref-list ref-list--lg">
+                <li>
+                  Baracu, T., Croitoru, A.-M., &amp; Badea, A. (2014). Theoretical investigations of the solar radiation
+                  at location of the passive house "Politehnica" from Bucharest. <em>U.P.B. Sci. Bull., Series C</em>,
+                  76(4), 255–266.
+                </li>
+                <li>
+                  Duffie, J. A., &amp; Beckman, W. A. (2006). <em>Solar Engineering of Thermal Processes</em> (3rd ed.).
+                  John Wiley &amp; Sons.
+                </li>
+                <li>
+                  Kreider, J. F., &amp; Rabl, A. (1994). <em>Heating and Cooling of Buildings: Design for
+                    Efficiency</em>. McGraw-Hill.
+                </li>
+                <li>
+                  Європейська база даних для верифікації: <strong>PVGIS</strong> (European Commission JRC) та
+                  <strong>NASA POWER</strong>.
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 16: Closing Thanks -->
+        <section class="slide" data-slide="16" data-title="Дякуємо за увагу">
+          <header class="slide-header">
+            <div class="slide-eyebrow-row">
+              <span class="pill pill--eyebrow">Блок 6 · Підсумок і джерела</span>
+              <span class="pill pill--speaker">Спікер: Моруга Святослав</span>
+            </div>
+            <h2 class="slide-title">Дякуємо за увагу!</h2>
+          </header>
+          <div class="slide-body slide-16-layout">
+            <div class="card card--high thanks-media-card stagger" style="--i: 0">
+              <img src="./slides/Thanks.jpg" alt="Дякуємо за увагу" class="thanks-img" />
+            </div>
+            <div class="card card--accent thanks-footer stagger" style="--i: 1">
+              <div class="thanks-title">SunflowerPower</div>
+              <div class="thanks-sub">Готові відповісти на ваші запитання</div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Floating M3 Pill Navigation -->
+      <nav class="deck-nav floating-toolbar" aria-label="Навігація презентації">
+        <button type="button" class="btn-tonal" id="btn-prev" aria-label="Попередній слайд">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span>Назад</span>
+        </button>
+
+        <span class="mono nav-counter" id="nav-counter">1 / 16</span>
+
+        <div class="nav-block-chip" id="nav-block-chip">
+          <span class="nav-block-name" id="nav-block-name">Блок 1 · Команда і проблема · 2 хв</span>
+          <span class="mono nav-slide-time" id="nav-slide-time">0.5 хв</span>
+        </div>
+
+        <button type="button" class="btn-expressive-primary" id="btn-next" aria-label="Наступний слайд">
+          <span>Далі</span>
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18l6-6-6-6" />
+          </svg>
+        </button>
+
+        <div class="toolbar-divider" aria-hidden="true"></div>
+
+        <button type="button" class="icon-btn" id="btn-pres-theme" aria-label="Перемкнути світлу та темну тему"
+          title="Змінити тему">
+          <svg class="icon-svg" id="icon-theme" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-fullscreen" aria-label="Повноекранний режим (F)"
+          title="На весь екран (F)">
+          <svg class="icon-svg" id="icon-fullscreen" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+    <div class="sim-fullscreen-host" id="sim-host" aria-hidden="true">
+      <iframe id="sim-iframe" class="sim-frame" title="SunflowerPower 3D Simulator" data-src="./index.html"></iframe>
+      <div class="demo-chip demo-chip--sim" id="demo-plan-chip" data-collapsed="true">
+        <button type="button" class="demo-chip-toggle" id="demo-plan-toggle" aria-expanded="false">
+          <span class="pill pill--primary">План демо</span>
+          <span class="demo-chip-hint">Показати / сховати</span>
+        </button>
+        <div class="demo-chip-body" id="demo-plan-body">
+          1) Широта (Київ/Львів/Одеса/Ужгород) і день року → 2) Режими стеження і 9 установок → 3) Хмарність → 4) Графік
+          приросту (1/2/4/12/26/52×) і витрати мотора → 5) Зв'язок формул із 3D
+        </div>
       </div>
     </div>
-  </body>
+  </div>
+</body>
+
 </html>

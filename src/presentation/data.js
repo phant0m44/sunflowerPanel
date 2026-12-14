@@ -368,14 +368,29 @@ export function computeCityTiltTable(C = 0.4, albedo = 0.2) {
     const quarters = quartersBounds.map(
       ({ dayStart, dayEnd }) => optimizeTiltForDayRange(dayStart, dayEnd, city.lat, C, albedo).betaOpt
     );
+    const cloudTilts = {
+      c10: optimizeTiltForDayRange(1, 365, city.lat, 0.1, albedo).betaOpt,
+      c40: optimizeTiltForDayRange(1, 365, city.lat, 0.4, albedo).betaOpt,
+      c80: optimizeTiltForDayRange(1, 365, city.lat, 0.8, albedo).betaOpt
+    };
     return {
       id: city.id,
       name: city.name.split(' / ')[0],
       lat: city.lat,
       year,
-      quarters
+      quarters,
+      cloudTilts
     };
   });
+}
+
+export function computeModeComparison(lat = KYIV_LAT, C = 0.4) {
+  const rows = annualComparison(lat, C);
+  const byN = new Map(rows.map((r) => [r.n, r]));
+  const fixed = byN.get(1);
+  const seasonal4 = byN.get(4);
+  const twoAxis = byN.get(Infinity);
+  return { fixed, seasonal4, twoAxis };
 }
 
 export function annualComparison(lat = KYIV_LAT, C = 0.4) {

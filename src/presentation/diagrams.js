@@ -2,11 +2,16 @@ import { SEASONS, solarPosition } from '../physics/solarMath.js';
 import { KYIV_LAT } from './data.js';
 
 /**
- * Renders an SVG diagram of solar altitude curves alpha_s(t) for Kyiv
- * on summer and winter solstices.
+ * Renders an SVG diagram of solar altitude curves for Kyiv
+ * on summer and winter solstices, with optional season highlight.
  */
-export function renderSunArcsDiagram(container) {
+export function renderSunArcsDiagram(container, highlightSeason = 'all') {
   if (!container) return;
+
+  const summerWidth = highlightSeason === 'winter' ? 2.5 : highlightSeason === 'summer' ? 5.5 : 4;
+  const winterWidth = highlightSeason === 'summer' ? 2.5 : highlightSeason === 'winter' ? 5.5 : 4;
+  const summerOpacity = highlightSeason === 'winter' ? 0.35 : 1;
+  const winterOpacity = highlightSeason === 'summer' ? 0.35 : 1;
 
   const W = 680;
   const H = 290;
@@ -64,16 +69,16 @@ export function renderSunArcsDiagram(container) {
         .diag-title { font-family: var(--md-sys-typescale-font); font-size: 16px; font-weight: 700; fill: var(--md-sys-color-on-surface); }
         .diag-badge { font-family: var(--md-sys-typescale-mono); font-size: 15px; font-weight: 700; }
       </style>
-      <text x="${padL}" y="20" class="diag-title">Висота Сонця αs(t) · Україна (φ = 45°–52° пн. ш.)</text>
+      <text x="${padL}" y="20" class="diag-title">Висота Сонця над горизонтом · Україна (φ = 45°–52° пн. ш.)</text>
       ${altTicks}
       <line x1="${padL}" y1="${horizonY}" x2="${W - padR}" y2="${horizonY}" stroke="var(--md-sys-color-outline)" stroke-width="2" />
       ${hourTicks}
-      <path d="${summer.d}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="4" stroke-linecap="round" />
-      <path d="${winter.d}" fill="none" stroke="var(--md-sys-color-tertiary)" stroke-width="4" stroke-linecap="round" />
-      <circle cx="${xOf(12)}" cy="${yOf(summer.peakAlt)}" r="6" fill="var(--md-sys-color-primary)" />
-      <circle cx="${xOf(12)}" cy="${yOf(winter.peakAlt)}" r="6" fill="var(--md-sys-color-tertiary)" />
-      <text x="${xOf(12)}" y="${yOf(summer.peakAlt) - 12}" text-anchor="middle" class="diag-badge" fill="var(--md-sys-color-primary)">Літо (полудень): ${Math.round(summer.peakAlt)}°</text>
-      <text x="${xOf(12)}" y="${yOf(winter.peakAlt) - 12}" text-anchor="middle" class="diag-badge" fill="var(--md-sys-color-tertiary)">Зима (полудень): ${Math.round(winter.peakAlt)}°</text>
+      <path d="${summer.d}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="${summerWidth}" stroke-opacity="${summerOpacity}" stroke-linecap="round" />
+      <path d="${winter.d}" fill="none" stroke="var(--md-sys-color-tertiary)" stroke-width="${winterWidth}" stroke-opacity="${winterOpacity}" stroke-linecap="round" />
+      <circle cx="${xOf(12)}" cy="${yOf(summer.peakAlt)}" r="6" fill="var(--md-sys-color-primary)" fill-opacity="${summerOpacity}" />
+      <circle cx="${xOf(12)}" cy="${yOf(winter.peakAlt)}" r="6" fill="var(--md-sys-color-tertiary)" fill-opacity="${winterOpacity}" />
+      <text x="${xOf(12)}" y="${yOf(summer.peakAlt) - 12}" text-anchor="middle" class="diag-badge" fill="var(--md-sys-color-primary)" fill-opacity="${summerOpacity}">Літо (полудень): ${Math.round(summer.peakAlt)}°</text>
+      <text x="${xOf(12)}" y="${yOf(winter.peakAlt) - 12}" text-anchor="middle" class="diag-badge" fill="var(--md-sys-color-tertiary)" fill-opacity="${winterOpacity}">Зима (полудень): ${Math.round(winter.peakAlt)}°</text>
     </svg>
   `;
 }

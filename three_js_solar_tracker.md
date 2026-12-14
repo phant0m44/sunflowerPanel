@@ -90,7 +90,7 @@
    З урахуванням **хмарності** $C \in [0, 1]$ (повзунок у UI):
    $$I_b = I_{dir} \cdot \cos \theta_z \cdot (1 - 0.85 \cdot C), \quad I_d = I_{dif} \cdot (1 - 0.4 \cdot C) + I_{dir} \cdot \cos \theta_z \cdot 0.25 \cdot C$$
    $$I = I_b + I_d$$
-3. **Радіація на похилу поверхню (Liu & Jordan, ізотропне небо):**
+3. **Радіація на похилу поверхню (модель ізотропного неба Ліу-Джордана):**
    $$R_b = \frac{\cos \theta}{\cos \theta_z}$$
    $$I_t = I_b \cdot R_b + I_d \cdot \frac{1 + \cos \beta}{2} + I \cdot \rho \cdot \frac{1 - \cos \beta}{2}$$
    *(Де $\rho$ — альбедо поверхні: `0.2` для трави, `0.6–0.7` для снігу взимку).*
