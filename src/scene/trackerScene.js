@@ -421,102 +421,114 @@ export function createTrackerScene({
   function loadHorizonHdr() {
     if (hdrStarted) return;
     hdrStarted = true;
+
+    const texLoader = new THREE.TextureLoader();
+    texLoader.load(
+      './grasslands_horizon_4k.webp',
+      (tex) => {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        horizonUniforms.uPanoramaMap.value = tex;
+
+        const cylGeo = new THREE.CylinderGeometry(CYL_RADIUS, CYL_RADIUS, CYL_HEIGHT, 96, 1, true);
+        const cylMat = new THREE.ShaderMaterial({
+          uniforms: horizonUniforms,
+          transparent: true,
+          depthWrite: true,
+          depthTest: true,
+          side: THREE.BackSide,
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vLocalPos;
+            void main() {
+              vUv = uv;
+              vLocalPos = position;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform sampler2D uPanoramaMap;
+            uniform vec3 uDayTint;
+            uniform vec3 uHorizonHaze;
+            uniform float uHazeAmount;
+            uniform float uSnowFactor;
+            uniform float uAutumnFactor;
+            uniform float uSpringFactor;
+            uniform vec3 uSunDir;
+            uniform vec3 uSunColor;
+            uniform float uDayFactor;
+            uniform float uCloudiness;
+            varying vec2 vUv;
+            varying vec3 vLocalPos;
+
+            void main() {
+              float horizDist = max(0.001, length(vLocalPos.xz));
+              float elevRad = atan(vLocalPos.y, horizDist);
+              float v = clamp(0.5 + elevRad / 3.14159265, 0.002, 0.998);
+
+              vec3 raw = pow(texture2D(uPanoramaMap, vec2(vUv.x, v)).rgb, vec3(2.2));
+              float lum = dot(raw, vec3(0.2126, 0.7152, 0.0722));
+
+              float treeZone = smoothstep(-0.008, 0.006, elevRad);
+              float skyCut = smoothstep(0.28, 0.44, lum);
+              float topCap = smoothstep(0.082, 0.105, elevRad);
+              float alpha = 1.0 - max(treeZone * skyCut, topCap);
+              if (alpha < 0.02) discard;
+
+              vec3 col = min(raw, vec3(2.2));
+              col *= mix(vec3(1.0), vec3(0.95, 1.06, 0.92), uSpringFactor * 0.6);
+              col *= mix(vec3(1.0), vec3(1.12, 0.86, 0.54), uAutumnFactor * 0.75);
+              vec3 frostCol = vec3(0.76, 0.82, 0.90) * (0.28 + lum * 1.45);
+              col = mix(col, frostCol, uSnowFactor * 0.82);
+
+              col *= uDayTint;
+              vec3 hViewDir = normalize(vLocalPos);
+              float miePhase = pow(max(0.0001, dot(hViewDir, normalize(uSunDir))), 5.0);
+              vec3 mieGlow = uSunColor * miePhase * (0.28 + 0.25 * (1.0 - uCloudiness)) * uDayFactor * smoothstep(-0.02, 0.06, elevRad);
+              col = mix(col, uHorizonHaze, uHazeAmount * smoothstep(-0.04, 0.06, elevRad));
+              col = min(col + mieGlow, vec3(1.8));
+
+              gl_FragColor = vec4(col, alpha);
+            }
+          `
+        });
+
+        horizonCylinder = new THREE.Mesh(cylGeo, cylMat);
+        horizonCylinder.name = 'Horizon_Panorama_Cylinder';
+        horizonCylinder.rotation.y = HDR_CYL_YAW;
+        horizonCylinder.position.set(fieldCenter.x, 0, fieldCenter.z);
+        horizonCylinder.renderOrder = -10;
+        horizonCylinder.userData.noAO = true;
+        horizonCylinder.frustumCulled = false;
+        scene.add(horizonCylinder);
+        hdrReady = true;
+      },
+      undefined,
+      (err) => {
+        console.warn('Horizon WebP load fallback:', err);
+      }
+    );
+
     const rgbeLoader = new RGBELoader();
     rgbeLoader.load(
-      './grasslands_sunset_1k.hdr',
+      './grasslands_env_256.hdr',
       (hdrTex) => {
-      hdrTex.mapping = THREE.EquirectangularReflectionMapping;
-      hdrTex.wrapS = THREE.RepeatWrapping;
-      hdrTex.wrapT = THREE.ClampToEdgeWrapping;
-      hdrTexRef = hdrTex;
-
-      horizonUniforms.uPanoramaMap.value = hdrTex;
-
-      const cylGeo = new THREE.CylinderGeometry(CYL_RADIUS, CYL_RADIUS, CYL_HEIGHT, 96, 1, true);
-      const cylMat = new THREE.ShaderMaterial({
-        uniforms: horizonUniforms,
-        transparent: true,
-        depthWrite: true,
-        depthTest: true,
-        side: THREE.BackSide,
-        vertexShader: `
-          varying vec2 vUv;
-          varying vec3 vLocalPos;
-          void main() {
-            vUv = uv;
-            vLocalPos = position;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform sampler2D uPanoramaMap;
-          uniform vec3 uDayTint;
-          uniform vec3 uHorizonHaze;
-          uniform float uHazeAmount;
-          uniform float uSnowFactor;
-          uniform float uAutumnFactor;
-          uniform float uSpringFactor;
-          uniform vec3 uSunDir;
-          uniform vec3 uSunColor;
-          uniform float uDayFactor;
-          uniform float uCloudiness;
-          varying vec2 vUv;
-          varying vec3 vLocalPos;
-
-          void main() {
-            float horizDist = max(0.001, length(vLocalPos.xz));
-            float elevRad = atan(vLocalPos.y, horizDist);
-            float v = clamp(0.5 + elevRad / 3.14159265, 0.002, 0.998);
-
-            vec3 raw = texture2D(uPanoramaMap, vec2(vUv.x, v)).rgb;
-            float lum = dot(raw, vec3(0.2126, 0.7152, 0.0722));
-
-            float treeZone = smoothstep(-0.008, 0.006, elevRad);
-            float skyCut = smoothstep(0.28, 0.44, lum);
-            float topCap = smoothstep(0.082, 0.105, elevRad);
-            float alpha = 1.0 - max(treeZone * skyCut, topCap);
-            if (alpha < 0.02) discard;
-
-            vec3 col = min(raw, vec3(2.2));
-            col *= mix(vec3(1.0), vec3(0.95, 1.06, 0.92), uSpringFactor * 0.6);
-            col *= mix(vec3(1.0), vec3(1.12, 0.86, 0.54), uAutumnFactor * 0.75);
-            vec3 frostCol = vec3(0.76, 0.82, 0.90) * (0.28 + lum * 1.45);
-            col = mix(col, frostCol, uSnowFactor * 0.82);
-
-            col *= uDayTint;
-            vec3 hViewDir = normalize(vLocalPos);
-            float miePhase = pow(max(0.0001, dot(hViewDir, normalize(uSunDir))), 5.0);
-            vec3 mieGlow = uSunColor * miePhase * (0.28 + 0.25 * (1.0 - uCloudiness)) * uDayFactor * smoothstep(-0.02, 0.06, elevRad);
-            col = mix(col, uHorizonHaze, uHazeAmount * smoothstep(-0.04, 0.06, elevRad));
-            col = min(col + mieGlow, vec3(1.8));
-
-            gl_FragColor = vec4(col, alpha);
-          }
-        `
-      });
-
-      horizonCylinder = new THREE.Mesh(cylGeo, cylMat);
-      horizonCylinder.name = 'Horizon_Panorama_Cylinder';
-      horizonCylinder.rotation.y = HDR_CYL_YAW;
-      horizonCylinder.position.set(fieldCenter.x, 0, fieldCenter.z);
-      horizonCylinder.renderOrder = -10;
-      horizonCylinder.userData.noAO = true;
-      horizonCylinder.frustumCulled = false;
-      scene.add(horizonCylinder);
-
-      const nextRT = pmrem.fromEquirectangular(hdrTex);
-      scene.environment = nextRT.texture;
-      if (scene.environmentRotation) {
-        scene.environmentRotation.set(0, 0.94, 0);
+        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+        hdrTexRef = hdrTex;
+        const nextRT = pmrem.fromEquirectangular(hdrTex);
+        scene.environment = nextRT.texture;
+        if (scene.environmentRotation) {
+          scene.environmentRotation.set(0, 0.94, 0);
+        }
+        if (envRT) envRT.dispose();
+        envRT = nextRT;
+      },
+      undefined,
+      (err) => {
+        console.warn('HDR env load fallback to procedural Sky:', err);
       }
-      if (envRT) envRT.dispose();
-      envRT = nextRT;
-      hdrReady = true;
-    },
-    undefined,
-    (err) => {
-      console.warn('HDR load fallback to procedural Sky:', err);
-    }
     );
   }
 
