@@ -312,16 +312,6 @@ export function initDeck({ onEnterSlide } = {}) {
     });
   }
 
-  const demoChip = document.getElementById('demo-plan-chip');
-  const demoToggle = document.getElementById('demo-plan-toggle');
-  if (demoChip && demoToggle) {
-    demoToggle.addEventListener('click', () => {
-      const collapsed = demoChip.dataset.collapsed === 'true';
-      demoChip.dataset.collapsed = String(!collapsed);
-      demoToggle.setAttribute('aria-expanded', String(collapsed));
-    });
-  }
-
   btnPrev.addEventListener('click', () => goTo(current - 1));
   btnNext.addEventListener('click', () => goTo(current + 1));
   btnTheme.addEventListener('click', () => {

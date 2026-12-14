@@ -218,27 +218,6 @@ a.icon-btn {
   stroke-linejoin: round;
 }
 
-/* Sun Drag Hint Toast */
-.sun-hint-pill {
-  position: absolute;
-  top: 76px;
-  left: 16px;
-  z-index: 15;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: color-mix(in oklch, var(--md-sys-color-surface-container) 88%, transparent);
-  backdrop-filter: blur(10px);
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.78rem;
-  font-weight: 500;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  pointer-events: none;
-  transition: opacity var(--md-sys-duration-medium) var(--md-sys-motion-standard);
-}
-
 /* Bottom M3 Expressive Floating Toolbar */
 .floating-toolbar {
   position: absolute;
@@ -879,10 +858,6 @@ a.icon-btn {
     width: 100%;
     height: 0;
     border-top-width: 0;
-  }
-
-  .sun-hint-pill {
-    display: none;
   }
 
   .floating-toolbar {

@@ -74,12 +74,6 @@ const trackerScene = createTrackerScene({
     ui?.syncControls();
     recomputeAndApply();
   },
-  onDragStateChange(isDragging) {
-    const hint = document.getElementById('sun-hint-pill');
-    if (hint) {
-      hint.style.opacity = isDragging ? '0.35' : '1';
-    }
-  },
   onModelProgress(pct) {
     if (modelLoaderTextEl && pct !== null) {
       modelLoaderTextEl.textContent = `Завантаження 3D-моделі… ${pct}%`;

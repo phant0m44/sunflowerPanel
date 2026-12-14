@@ -184,7 +184,7 @@ body.is-booting .sim-fullscreen-host {
 
 .slide-title {
   margin: 0;
-  font-size: 2.2rem;
+  font-size: 2.35rem;
   line-height: 1.15;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -582,8 +582,30 @@ body.is-booting .sim-fullscreen-host {
   gap: 12px;
 }
 
+.slide-3-layout .grid-2x2 .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 28px;
+}
+
+.slide-3-layout .result-num {
+  font-size: 1.08rem;
+}
+
+.slide-3-layout .kpi--md {
+  font-size: 2.0rem;
+}
+
+.slide-3-layout .clean-list--tight {
+  font-size: 1.15rem;
+  gap: 10px;
+  line-height: 1.45;
+}
+
 .slide-footer-note {
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   color: var(--md-sys-color-on-surface-variant);
   text-align: right;
   padding-right: 4px;
@@ -594,6 +616,32 @@ body.is-booting .sim-fullscreen-host {
   grid-template-rows: auto 1fr;
   gap: 18px;
   align-content: center;
+}
+
+.slide-4-layout .hypothesis-quote--xl {
+  font-size: 1.75rem;
+}
+
+.slide-4-layout .grid-3 .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 28px;
+}
+
+.slide-4-layout .grid-3 .result-num {
+  font-size: 1.08rem;
+}
+
+.slide-4-layout .grid-3 .card-title {
+  font-size: 1.55rem;
+  margin-bottom: 4px;
+}
+
+.slide-4-layout .grid-3 .body-muted {
+  font-size: 1.18rem;
+  line-height: 1.48;
 }
 
 .hypothesis-hero {
@@ -772,49 +820,6 @@ body.is-sim-slide .deck-stage {
   height: 100%;
   border: 0;
   display: block;
-}
-
-.demo-chip--sim {
-  position: fixed;
-  left: 16px;
-  bottom: 72px;
-  z-index: 50;
-  max-width: 440px;
-  background: color-mix(in oklch, var(--md-sys-color-surface-container-high) 92%, transparent);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 20px;
-  padding: 8px 12px;
-  box-shadow: var(--md-sys-elevation-2);
-}
-
-.demo-chip-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  color: var(--md-sys-color-on-surface);
-  font-family: inherit;
-}
-
-.demo-chip-hint {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.demo-chip-body {
-  margin-top: 8px;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  color: var(--md-sys-color-on-surface);
-}
-
-.demo-chip[data-collapsed='true'] .demo-chip-body {
-  display: none;
 }
 
 /* Slide 7 */
@@ -1261,19 +1266,30 @@ body.is-sim-slide .deck-stage {
 }
 
 .clean-list--lg {
-  gap: 14px;
-  font-size: 1.1rem;
-  line-height: 1.45;
+  gap: 18px;
+  font-size: 1.32rem;
+  line-height: 1.48;
 }
 
 .hw-list {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 22px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  font-size: 1.02rem;
-  line-height: 1.45;
+  gap: 18px;
+  font-size: 1.18rem;
+  line-height: 1.48;
+}
+
+.slide[data-slide='7'] .grid-2-equal > .card {
+  justify-content: center;
+  padding: 26px 30px;
+}
+
+.slide[data-slide='14'] .card {
+  padding: 26px 30px;
+  justify-content: center;
+  gap: 18px;
 }
 
 .slide-10-full {
@@ -1324,6 +1340,35 @@ body.is-sim-slide .deck-stage {
   gap: 18px;
 }
 
+.slide-12-layout .grid-3 .card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 28px;
+}
+
+.slide-12-layout .grid-3 .result-num {
+  font-size: 1.08rem;
+}
+
+.slide-12-layout .grid-3 .kpi--md {
+  font-size: 1.95rem;
+}
+
+.slide-12-layout .grid-3 .body-muted {
+  font-size: 1.16rem;
+  line-height: 1.48;
+}
+
+.slide-12-layout .verdict-banner .lead-text {
+  font-size: 1.18rem;
+}
+
+.slide-12-layout .verdict-banner .body-text {
+  font-size: 1.08rem;
+}
+
 .slide-15-layout {
   display: flex;
   flex-direction: column;
@@ -1332,6 +1377,10 @@ body.is-sim-slide .deck-stage {
 
 .slide-15-layout > .card {
   flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px 34px;
 }
 
 .slide-16-layout {
@@ -1371,9 +1420,9 @@ body.is-sim-slide .deck-stage {
 }
 
 .ref-list--lg {
-  gap: 16px;
-  font-size: 1.06rem;
-  line-height: 1.5;
+  gap: 20px;
+  font-size: 1.24rem;
+  line-height: 1.52;
 }
 
 .thanks-title {
